@@ -52,7 +52,7 @@ export default function TeacherReviews() {
         <div className="history">{queue.map(({ id, profile }) => <article key={id} className="card">
           <h2>{profile.name} · {profile.subject}</h2>
           <p>{profile.category} · {profile.level} · {profile.languages}</p>
-          <p>{profile.schedule} · Group ₹{profile.rate}{profile.individual !== '' && <> · 1-to-1 ₹{profile.individual}</>}</p>
+          <p>{profile.schedule}{profile.rate !== '' && <> · Group ₹{profile.rate}</>}{profile.individual !== '' && <> · 1-to-1 ₹{profile.individual}</>}</p>
           <h3>Biography</h3><p className="remark">{profile.bio}</p>
           <h3>First lesson</h3><p className="remark">{profile.lesson}</p>
           <label>Private feedback<textarea maxLength={600} value={feedback[id] || ''} onChange={event => {

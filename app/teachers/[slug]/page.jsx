@@ -42,7 +42,7 @@ export default async function TeacherProfile({ params }) {
           <p className="eyebrow">{teacher.published ? 'Lesson options' : 'Example lesson options'}</p>
           <h2>{teacher.title}</h2><p>{teacher.summary}</p>
           <dl className="lesson-prices">
-            <div><dt>Group lesson</dt><dd>₹{teacher.group} / class</dd></div>
+            {teacher.group !== null && <div><dt>Group lesson</dt><dd>₹{teacher.group} / class</dd></div>}
             {teacher.individual !== null && <div><dt>1-to-1 lesson</dt><dd>₹{teacher.individual} / class</dd></div>}
           </dl>
           <p>{teacher.cadence}</p>

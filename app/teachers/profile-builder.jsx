@@ -14,8 +14,8 @@ const fields = [
   ['level', 'Who you teach', 'Example: Classes 6–8'],
   ['languages', 'Teaching languages', 'Example: Manipuri, English'],
   ['schedule', 'Availability (IST)', 'Example: Mondays and Wednesdays at 5 PM'],
-  ['rate', 'Group class per learner (₹)', 'Example: 200'],
-  ['individual', '1-to-1 class (₹, optional)', 'Example: 450']
+  ['rate', 'Group class per learner (₹)', 'Leave blank if unavailable'],
+  ['individual', '1-to-1 class (₹)', 'Leave blank if unavailable']
 ];
 const profileFields = value => Object.fromEntries(Object.entries(empty).map(([key, fallback]) =>
   [key, typeof value?.[key] === 'string' ? value[key] : fallback]
@@ -72,9 +72,10 @@ export default function ProfileBuilder({ showTeacherDemo }) {
       if (accountEnabled) {
         if (!remoteLoaded || pending) return;
         const profile = Object.fromEntries(Object.entries(draft).map(([key, value]) => [key, value.trim()]));
-        if (submitting && (Object.entries(profile).some(([key, value]) => key !== 'individual' && !value)
-          || !/^(0|[1-9][0-9]{0,4})$/.test(profile.rate) || !/^(|0|[1-9][0-9]{0,4})$/.test(profile.individual))) {
-          setMessage('Complete the required profile fields and enter whole-rupee prices up to ₹99,999.');
+        const validRate = /^(|0|[1-9][0-9]{0,4})$/;
+        if (submitting && (Object.entries(profile).some(([key, value]) => !['rate', 'individual'].includes(key) && !value)
+          || (!profile.rate && !profile.individual) || !validRate.test(profile.rate) || !validRate.test(profile.individual))) {
+          setMessage('Complete the profile and enter a price for at least one lesson type. Use whole rupees up to ₹99,999.');
           return;
         }
         setPending(true);
@@ -126,7 +127,8 @@ export default function ProfileBuilder({ showTeacherDemo }) {
         <p className="eyebrow">Profile preview</p><h2>{draft.name || 'Your display name'}</h2>
         <p className="profile-title">{draft.subject || 'Your subject'}</p>
         {[draft.level, draft.languages, draft.schedule].filter(Boolean).map((value, index) => <p key={index}>{value}</p>)}
-        {draft.rate && <p><strong>₹{draft.rate} / class</strong></p>}
+        {draft.rate && <p><strong>Group · ₹{draft.rate} / class</strong></p>}
+        {draft.individual && <p><strong>1-to-1 · ₹{draft.individual} / class</strong></p>}
         {draft.bio && <><h3>About me</h3><p className="remark">{draft.bio}</p></>}
         {draft.lesson && <><h3>First lesson</h3><p className="remark">{draft.lesson}</p></>}
         <button className="outline" onClick={showTeacherDemo}>Try the teacher report demo</button>

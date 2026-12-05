@@ -140,7 +140,7 @@ export default function Home() {
   const matches = catalogue.filter(teacher =>
     (category === 'All' || teacher.subject === category) &&
     (language === 'All languages' || teacher.languages.includes(language)) &&
-    (format === 'Group' || teacher.individual !== null) &&
+    (format === 'Group' ? teacher.group !== null : teacher.individual !== null) &&
     `${teacher.title} ${teacher.name} ${teacher.subject} ${teacher.languages.join(' ')}`.toLowerCase().includes(query.trim().toLowerCase())
   );
 

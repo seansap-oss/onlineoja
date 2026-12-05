@@ -33,8 +33,9 @@ create table public.teacher_profile_submissions (
     and jsonb_typeof(profile->'bio') = 'string' and length(trim(profile->>'bio')) between 1 and 550
     and jsonb_typeof(profile->'lesson') = 'string' and length(trim(profile->>'lesson')) between 1 and 400
     and jsonb_typeof(profile->'schedule') = 'string' and length(trim(profile->>'schedule')) between 1 and 120
-    and jsonb_typeof(profile->'rate') = 'string' and profile->>'rate' ~ '^(0|[1-9][0-9]{0,4})$'
+    and jsonb_typeof(profile->'rate') = 'string' and profile->>'rate' ~ '^(|0|[1-9][0-9]{0,4})$'
     and jsonb_typeof(profile->'individual') = 'string' and profile->>'individual' ~ '^(|0|[1-9][0-9]{0,4})$'
+    and (profile->>'rate' <> '' or profile->>'individual' <> '')
   )
 );
 create unique index teacher_profile_one_pending_idx on public.teacher_profile_submissions(user_id) where status = 'pending';

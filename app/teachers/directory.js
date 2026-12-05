@@ -8,7 +8,8 @@ export async function publishedTeachers({ slug, signal } = {}) {
   return rows.map(({ slug, profile }) => ({
     slug, name: profile.name, title: profile.subject, subject: profile.category,
     languages: profile.languages.split(/[,/]/).map(language => language.trim()).filter(Boolean),
-    level: profile.level, group: Number(profile.rate), individual: profile.individual === '' ? null : Number(profile.individual),
+    level: profile.level, group: profile.rate === '' ? null : Number(profile.rate),
+    individual: profile.individual === '' ? null : Number(profile.individual),
     cadence: profile.schedule, summary: profile.bio, bio: profile.bio, lesson: profile.lesson, published: true
   }));
 }

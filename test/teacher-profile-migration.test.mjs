@@ -59,7 +59,8 @@ test('teacher draft access, moderation and last approved profile are isolated', 
   await assert.rejects(db.query('select public.review_teacher_profile($1,$2,$3)', [first, 'approved', '']), { code: '22023' });
 
   await signIn(teacher);
-  const revision = { ...original, rate: '300' };
+  await assert.rejects(submit({ ...original, rate: '', individual: '' }), { code: '23514' });
+  const revision = { ...original, rate: '', individual: '500' };
   await db.query('update public.teacher_profile_drafts set profile=$1', [JSON.stringify(revision)]);
   const second = (await submit(revision)).rows[0].id;
   await db.exec('reset role; set role anon;');
