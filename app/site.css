@@ -43,7 +43,8 @@ textarea{min-height:7rem;resize:vertical}
 .stage{min-height:245px;display:grid;place-content:center;justify-items:center;background:var(--ink);color:white;border-radius:18px;margin-bottom:1rem}
 .stage span{font-size:3.1rem;color:var(--coral)}
 audio{max-width:100%}
-footer{border-top:1px solid var(--line);display:flex;flex-wrap:wrap;gap:1rem;justify-content:space-between;padding:1.4rem max(4vw,1rem)}
+.site-footer{border-top:1px solid var(--line);display:flex;align-items:baseline;flex-wrap:wrap;gap:.5rem 1rem;justify-content:space-between;padding:1.4rem max(4vw,1rem)}
+.version-info{color:#46645b;font-size:.84rem;font-variant-numeric:tabular-nums}
 .backdrop{position:fixed;inset:0;display:grid;place-items:center;background:#112f297d;padding:1rem}
 .dialog{width:min(100%,32rem)}
 .quiet{margin-top:.75rem}

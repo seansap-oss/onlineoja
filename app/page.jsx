@@ -230,7 +230,6 @@ export default function Home() {
         {view === 'Classroom' && <Classroom role={role} />}
         {view === 'Teach with us' && <ProfileBuilder showTeacherDemo={() => { setRole('Teacher'); navigate('Learner profile'); }} />}
       </main>
-      <footer><strong>OnlineOja</strong><span>Manipur first · Interactive preview</span></footer>
       {demoDialog && <div className="backdrop"><section className="dialog" role="dialog" aria-modal="true" aria-label="Choose demo access"><h2>Choose a demo view</h2><p>These roles share sample data in this browser. Use fictional information only.</p><div className="actions">{demoRoles.map(value => <button key={value} className={role === value ? 'primary' : 'outline'} onClick={() => { stopRecording(); setRole(value); setDemoDialog(false); navigate('Learner profile'); }}>{value}</button>)}</div><button className="quiet" onClick={() => setDemoDialog(false)}>Close</button></section></div>}
     </>
   );

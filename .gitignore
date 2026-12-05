@@ -1,4 +1,5 @@
 .next/
+app/build-info.generated.json
 node_modules/
 supabase/.temp/
 .vercel/

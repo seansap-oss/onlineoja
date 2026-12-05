@@ -10,6 +10,10 @@ npm run dev
 npm run build
 ```
 
+## Build and release reporting
+
+The footer displays the package version and the deployed build's date and time in India Standard Time. The timestamp is captured once before each build. Bump the package version for each release using `npm version patch --no-git-tag-version` or the appropriate minor/major increment, and commit the package file and lockfile together. After each deployment, report the displayed version and timestamp, what changed, what passed verification, and what remains before launch. The build label can be removed from the shared layout when it is no longer needed.
+
 ## Private classroom pilot
 
 1. Use a dedicated OnlineOja Supabase project. Apply the migration in `supabase/migrations` in a staging project and verify it against the intended roles. Enable phone OTP with the project's approved SMS provider and invite pilot users.
