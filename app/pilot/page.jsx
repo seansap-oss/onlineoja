@@ -25,16 +25,29 @@ export default function PilotBookings() {
     const opts = { signal: controller.signal, token };
     const schedule = new URLSearchParams({
       select: 'id,title,teacher_slug,starts_at,ends_at,capacity',
-      starts_at: `gte.${new Date().toISOString()}`, order: 'starts_at.asc', limit: '30'
+      starts_at: `gte.${new Date().toISOString()}`, cancelled_at: 'is.null', order: 'starts_at.asc', limit: '30'
     });
-    const slug = new URLSearchParams(window.location.search).get('teacher');
+    const params = new URLSearchParams(window.location.search);
+    const slug = params.get('teacher');
+    const needId = params.get('need');
     if (slug && /^t-[a-f0-9]{32}$/.test(slug)) schedule.set('teacher_slug', `eq.${slug}`);
     setClasses([]); setLearners([]); setReservations([]); setLearner('');
     setLoading(true); setFailed(false);
+    const scheduled = async () => {
+      if (needId) {
+        if (!token || !/^[0-9a-f-]{36}$/i.test(needId)) return [];
+        const id = await supabaseRequest('/rest/v1/rpc/matched_class_for_guardian', {
+          ...opts, method: 'POST', body: { need_id: needId }
+        });
+        if (!id) return [];
+        schedule.set('id', `eq.${id}`);
+      }
+      return supabaseRequest(`/rest/v1/pilot_sessions?${schedule}`, opts);
+    };
     Promise.all([
-      supabaseRequest(`/rest/v1/pilot_sessions?${schedule}`, opts),
+      scheduled(),
       token ? supabaseRequest('/rest/v1/learner_access?select=learner_id,learners(display_name)&role=eq.guardian', opts) : [],
-      token ? supabaseRequest('/rest/v1/pilot_bookings?select=session_id,learner_id&order=booked_at.desc', opts) : []
+      token ? supabaseRequest('/rest/v1/pilot_bookings?select=session_id,learner_id,pilot_sessions(title,starts_at,cancelled_at)&order=booked_at.desc', opts) : []
     ]).then(([sessions, links, bookings]) => {
       if (controller.signal.aborted) return;
       setClasses(sessions); setLearners(links); setReservations(bookings);
@@ -73,6 +86,10 @@ export default function PilotBookings() {
       {failed && <p role="alert">Could not load pilot classes. Try reloading the page.</p>}
       {notice && <p role="status">{notice}</p>}
       {!loading && !failed && !classes.length && <p>No upcoming pilot classes are scheduled.</p>}
+      {reservations.filter(reservation => reservation.learner_id === learner && reservation.pilot_sessions?.cancelled_at).map(reservation =>
+        <article className="card" key={reservation.session_id}><h2>{reservation.pilot_sessions.title}</h2>
+          <p>Cancelled · {dateFormat.format(new Date(reservation.pilot_sessions.starts_at))} IST</p></article>
+      )}
       <div className="cards">{classes.map(item => {
         const booked = reservations.some(reservation => reservation.session_id === item.id && reservation.learner_id === learner);
         return <article className="card" key={item.id}>

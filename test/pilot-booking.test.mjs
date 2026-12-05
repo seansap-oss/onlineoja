@@ -12,6 +12,7 @@ test('pilot scheduling, guardian reservation and reporting share scoped access',
   await db.exec(`
     create role anon;
     create role authenticated;
+    create role service_role;
     create schema auth;
     create table auth.users (id uuid primary key, email text unique, email_confirmed_at timestamptz);
     create function auth.uid() returns uuid language sql stable
@@ -25,7 +26,8 @@ test('pilot scheduling, guardian reservation and reporting share scoped access',
     grant usage on schema storage to authenticated;
     grant select, insert on storage.objects to authenticated;
   `);
-  for (const file of ['20261206000000_school_progress.sql', '20261206010000_teacher_profiles.sql', '20261206020000_pilot_bookings.sql']) {
+  for (const file of ['20261206000000_school_progress.sql', '20261206010000_teacher_profiles.sql', '20261206020000_pilot_bookings.sql',
+    '20261206030000_learning_requests.sql', '20261206040000_matched_class_operations.sql', '20261206050000_sandbox_checkout.sql']) {
     await db.exec(await readFile(new URL(`../supabase/migrations/${file}`, import.meta.url), 'utf8'));
   }
   for (const id of [teacher, staff, guardian, otherGuardian, child, otherChild]) {
@@ -93,4 +95,55 @@ test('pilot scheduling, guardian reservation and reporting share scoped access',
   assert.deepEqual((await db.query('select id from public.pilot_sessions')).rows, [{ id: session }]);
   await assert.rejects(db.query('select learner_id from public.pilot_bookings'), { code: '42501' });
   await assert.rejects(db.query('select id from public.progress_reports'), { code: '42501' });
+
+  await setRole(guardian);
+  const request = (await db.query(`
+    insert into public.learning_requests(subject,lesson_format,level,language,preferred_time,notes,budget_rupees)
+    values ('Maths','group','Classes 6–8','Manipuri','Flexible','Work on fractions',250) returning id
+  `)).rows[0].id;
+  await setRole(teacher);
+  const offer = (await db.query("select public.submit_learning_offer($1,200,'Fraction practice') as id", [request])).rows[0].id;
+  await setRole(guardian);
+  await db.query('select public.resolve_learning_request($1,$2)', [request, offer]);
+  await setRole(staff);
+  assert.equal((await db.query('select request_id from public.list_pilot_matches()')).rows[0].request_id, request);
+  const matchedStart = new Date(Date.now() + 3 * 60 * 60000).toISOString();
+  const matched = (await db.query("select public.schedule_matched_pilot_class($1,$2,'verified-room-44') as id", [request, matchedStart])).rows[0].id;
+  await setRole(otherGuardian);
+  assert.deepEqual((await db.query('select id from public.pilot_sessions where id=$1', [matched])).rows, []);
+  await assert.rejects(db.query('select public.reserve_pilot_seat($1,$2,$3)', [matched, otherLearner, otherGuardian]), { code: '42501' });
+  await setRole(guardian);
+  assert.equal((await db.query('select public.matched_class_for_guardian($1) as id', [request])).rows[0].id, matched);
+  await db.query('select public.reserve_pilot_seat($1,$2,$3)', [matched, learner, guardian]);
+  await assert.rejects(db.query("select public.cancel_pilot_class($1,'No slot')", [matched]), { code: '42501' });
+  await setRole(staff);
+  await db.query("select public.cancel_pilot_class($1,'Teacher unavailable')", [matched]);
+  await setRole(guardian);
+  assert.equal((await db.query('select public.matched_class_for_guardian($1) as id', [request])).rows[0].id, null);
+  assert.ok((await db.query('select cancelled_at from public.pilot_sessions where id=$1', [matched])).rows[0].cancelled_at);
+  assert.deepEqual((await db.query('select room_id from public.classroom_memberships where session_id=$1', [matched])).rows, []);
+  await assert.rejects(db.query('select public.reserve_pilot_seat($1,$2,$3)', [matched, learner, guardian]), { code: '22023' });
+
+  const prepared = () => db.query('select public.prepare_test_checkout($1,$2) as checkout', [offer, learner]);
+  const order = (await prepared()).rows[0].checkout;
+  assert.equal(order.amount_paise, 20000);
+  assert.equal((await prepared()).rows[0].checkout.id, order.id);
+  await assert.rejects(db.query('select public.claim_test_order_creation($1)', [order.id]), { code: '42501' });
+  await setRole(otherGuardian);
+  await assert.rejects(db.query('select public.prepare_test_checkout($1,$2)', [offer, otherLearner]), { code: '22023' });
+  assert.deepEqual((await db.query('select id from public.test_checkout_orders')).rows, []);
+  await db.exec('reset role; set role service_role');
+  const claim = () => db.query('select public.claim_test_order_creation($1) as created', [order.id]);
+  assert.equal((await claim()).rows[0].created, true);
+  assert.equal((await claim()).rows[0].created, false);
+  await db.query("select public.attach_test_provider_order($1,'order_test123456')", [order.id]);
+  const capture = amount => db.query("select public.record_test_payment_capture('event_capture123','order_test123456','pay_test123456',$1)", [amount]);
+  await assert.rejects(capture(19900), { code: '22023' });
+  await capture(20000);
+  await capture(20000);
+  await setRole(guardian);
+  assert.equal((await prepared()).rows[0].checkout.status, 'captured');
+  assert.deepEqual((await db.query('select room_id from public.classroom_memberships where session_id=$1', [matched])).rows, []);
+  await db.exec('reset role');
+  assert.equal((await db.query('select count(*)::int as events from onlineoja_private.test_capture_events')).rows[0].events, 1);
 });

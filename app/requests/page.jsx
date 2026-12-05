@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { useSchoolSession } from '../session';
-import { requestPilotEnabled, supabaseRequest } from '../supabase-request';
+import { lessonPilotEnabled, requestPilotEnabled, supabaseRequest, testCheckoutEnabled } from '../supabase-request';
 
 const levels = ['Classes 1–5', 'Classes 6–8', 'Classes 9–12', 'Beginner', 'Other'];
 const times = ['Weekday mornings', 'Weekday afternoons', 'Weekday evenings', 'Weekends', 'Flexible'];
@@ -135,7 +135,12 @@ function FamilyRequests({ token }) {
           <p><Link href={`/teachers/${offer.teacher_slug}`}>{offer.teacher_name}</Link> · ₹{offer.amount_rupees} per learner per class</p>
           <p className="remark">{offer.proposal}</p>
           {need.status === 'open' ? <button className="outline" disabled={working} onClick={() => resolve(need.id, offer.id)}>Accept this offer</button> :
-            <p>{rowStatus[offer.status]}</p>}
+            <div className="actions">
+              <span>{rowStatus[offer.status]}</span>
+              {offer.status === 'accepted' && lessonPilotEnabled && <Link className="outline action-link" href={`/pilot?need=${need.id}`}>View matched pilot class</Link>}
+              {offer.status === 'accepted' && testCheckoutEnabled && offer.amount_rupees > 0 &&
+                <Link className="outline action-link" href={`/test-checkout?offer=${offer.id}`}>Open test checkout</Link>}
+            </div>}
         </div>)}
         {need.status === 'open' && <button className="quiet" disabled={working} onClick={() => resolve(need.id, null)}>Close request</button>}
       </article>)}
