@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { findTeacher, teachers } from '../examples';
 import { publishedTeachers } from '../directory';
-import { lessonPilotEnabled } from '../../supabase-request';
+import { followupPilotEnabled, lessonPilotEnabled, supabaseRequest } from '../../supabase-request';
 
 async function loadTeacher(slug) {
   if (!/^t-[a-f0-9]{32}$/.test(slug)) return findTeacher(slug);
@@ -21,6 +21,9 @@ export async function generateMetadata({ params }) {
 export default async function TeacherProfile({ params }) {
   const teacher = await loadTeacher((await params).slug);
   if (!teacher) notFound();
+  const reviews = teacher.published && followupPilotEnabled ? await supabaseRequest(
+    `/rest/v1/teacher_verified_reviews?select=id,rating,comments&teacher_slug=eq.${teacher.slug}&order=published_at.desc&limit=12`
+  ).catch(() => null) : [];
   return <>
     <header className="top"><Link className="brand" href="/"><span className="brand-mark" aria-hidden="true">O</span> OnlineOja</Link><Link className="outline action-link" href="/?view=teach">Build your profile</Link></header>
     <main className="market-main">
@@ -36,7 +39,12 @@ export default async function TeacherProfile({ params }) {
             <div className="tags">{[teacher.level, ...teacher.languages].map(tag => <span key={tag}>{tag}</span>)}</div>
             <h2>About this teacher</h2><p>{teacher.bio}</p>
             <h2>What a lesson looks like</h2><p>{teacher.lesson}</p>
-            <h2>Reviews</h2><p>{teacher.published ? 'No verified reviews yet.' : 'This example has no verified learner reviews.'}</p>
+            <h2>Reviews</h2>
+            {reviews === null ? <p>Reviews are temporarily unavailable.</p> : reviews.length ? <div className="history">
+              {reviews.map(review => <article key={review.id} className="message">
+                <p><strong>{review.rating}/5</strong> · Verified guardian</p><p className="remark">{review.comments}</p>
+              </article>)}
+            </div> : <p>{teacher.published ? 'No verified reviews yet.' : 'This example has no verified learner reviews.'}</p>}
           </div>
         </section>
         <aside className="card teacher-booking">

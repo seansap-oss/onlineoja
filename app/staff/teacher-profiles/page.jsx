@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { useSchoolSession } from '../../session';
-import { lessonPilotEnabled, supabaseRequest, teacherPilotEnabled, testCheckoutEnabled } from '../../supabase-request';
+import { followupPilotEnabled, lessonPilotEnabled, supabaseRequest, teacherPilotEnabled, testCheckoutEnabled } from '../../supabase-request';
 
 export default function TeacherReviews() {
   const { session } = useSchoolSession();
@@ -49,6 +49,7 @@ export default function TeacherReviews() {
       allowed === false ? <p>This account has no teacher review access.</p> : allowed && <>
         {lessonPilotEnabled && <p><Link href="/staff/pilot">Schedule a free pilot class</Link></p>}
         {testCheckoutEnabled && <p><Link href="/staff/test-checkout">Review the test payment ledger</Link></p>}
+        {followupPilotEnabled && <p><Link href="/staff/lesson-followup">Verify attendance and moderate reviews</Link></p>}
         <p>Check teaching details and remove any private contact or learner information before publishing.</p>
         {queue.length === 0 && <p>No pending teacher profiles.</p>}
         <div className="history">{queue.map(({ id, profile }) => <article key={id} className="card">

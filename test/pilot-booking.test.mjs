@@ -27,7 +27,8 @@ test('pilot scheduling, guardian reservation and reporting share scoped access',
     grant select, insert on storage.objects to authenticated;
   `);
   for (const file of ['20261206000000_school_progress.sql', '20261206010000_teacher_profiles.sql', '20261206020000_pilot_bookings.sql',
-    '20261206030000_learning_requests.sql', '20261206040000_matched_class_operations.sql', '20261206050000_sandbox_checkout.sql']) {
+    '20261206030000_learning_requests.sql', '20261206040000_matched_class_operations.sql', '20261206050000_sandbox_checkout.sql',
+    '20261206060000_verified_lesson_followup.sql']) {
     await db.exec(await readFile(new URL(`../supabase/migrations/${file}`, import.meta.url), 'utf8'));
   }
   for (const id of [teacher, staff, guardian, otherGuardian, child, otherChild]) {
@@ -146,4 +147,41 @@ test('pilot scheduling, guardian reservation and reporting share scoped access',
   assert.deepEqual((await db.query('select room_id from public.classroom_memberships where session_id=$1', [matched])).rows, []);
   await db.exec('reset role');
   assert.equal((await db.query('select count(*)::int as events from onlineoja_private.test_capture_events')).rows[0].events, 1);
+
+  const completed = 'c0000000-0000-4000-8000-000000000001';
+  const providerSession = '63172c2d3e3d9fdb008322e1';
+  const lessonPdf = `${completed}/c0000000-0000-4000-8000-000000000002.pdf`;
+  await db.query("insert into public.pilot_sessions values ($1,$2,'Maths',now()-interval '2 hours',now()-interval '1 hour',3,null)", [completed, slug]);
+  await db.query("insert into onlineoja_private.pilot_room_assignments values ($1,$2,'classroom-verified')", [completed, teacher]);
+  await db.query("insert into public.pilot_bookings(session_id,learner_id,guardian_id,attendee_id) values ($1,$2,$3,$3),($1,$4,$5,$5)", [completed, learner, guardian, otherLearner, otherGuardian]);
+  await db.query("insert into storage.objects(bucket_id,name) values ('lesson-pdfs',$1)", [lessonPdf]);
+  await setRole(guardian);
+  const postReview = () => db.query("select public.submit_guardian_review($1,$2,4::smallint,'Clear examples and patient guidance') as id", [completed, learner]);
+  await assert.rejects(postReview(), { code: '42501' });
+  await assert.rejects(db.query('select public.record_provider_attendance($1,$2,$3,$4)', [completed, providerSession, staff, [guardian]]), { code: '42501' });
+  await setRole(staff);
+  assert.equal((await db.query('select public.attendance_import_target($1) as target', [completed])).rows[0].target.room_id, 'classroom-verified');
+  await db.exec('reset role; set role service_role');
+  const verify = () => db.query('select public.record_provider_attendance($1,$2,$3,$4) as count', [completed, providerSession, staff, [guardian]]);
+  assert.equal((await verify()).rows[0].count, 1);
+  assert.equal((await verify()).rows[0].count, 1);
+  await setRole(otherGuardian);
+  assert.deepEqual((await db.query('select * from public.list_guardian_reviews()')).rows, []);
+  await assert.rejects(db.query('select public.publish_lesson_pdf($1,$2)', [completed, lessonPdf]), { code: '42501' });
+  await setRole(teacher);
+  await db.query('select public.publish_lesson_pdf($1,$2)', [completed, lessonPdf]);
+  await setRole(guardian);
+  const { material } = (await db.query('select public.lesson_pdf_download($1) as material', [completed])).rows[0];
+  assert.equal(material.object_path, lessonPdf);
+  assert.match(material.watermark, /^[a-f0-9]{12}$/);
+  assert.deepEqual((await db.query("select name from storage.objects where bucket_id='lesson-pdfs'")).rows, []);
+  const review = (await postReview()).rows[0].id;
+  assert.equal((await postReview()).rows[0].id, review);
+  await assert.rejects(db.query('select public.moderate_guardian_review($1,true)', [review]), { code: '42501' });
+  await setRole(staff);
+  await db.query('select public.moderate_guardian_review($1,true)', [review]);
+  await setRole(null, 'anon');
+  assert.deepEqual((await db.query('select rating,comments from public.teacher_verified_reviews')).rows,
+    [{ rating: 4, comments: 'Clear examples and patient guidance' }]);
+  await assert.rejects(db.query('select public.lesson_pdf_download($1)', [completed]), { code: '42501' });
 });

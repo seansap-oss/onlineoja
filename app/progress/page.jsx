@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { useSchoolSession } from '../session';
-import { teacherPilotEnabled } from '../supabase-request';
+import { followupPilotEnabled, teacherPilotEnabled } from '../supabase-request';
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
@@ -136,6 +136,7 @@ export default function Progress() {
   }
 
   return <main><Link href="/">← OnlineOja</Link> · <Link href="/live">Live classroom</Link>
+    {followupPilotEnabled && <> · <Link href="/materials">Lesson PDFs</Link> · <Link href="/reviews">Review a class</Link></>}
     {identity && <button className="outline" disabled={busy || !!capture} onClick={() => {
       setSession(null); setPhone(''); setPin(''); setSent(false); setLinks([]); setLoadedLinks(false);
       setActive(null); setReports([]); setPlayback({}); setVoice(null); setNote(''); setAssessment({});
