@@ -1,0 +1,9 @@
+.next/
+node_modules/
+.vercel/
+.env*
+!.env.example
+coverage/
+*.log
+Online Oza mockups/
+OnlineOja updated mockups/

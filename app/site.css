@@ -1,0 +1,55 @@
+:root{color-scheme:light;--ink:#112f29;--surface:#faf8f1;--mint:#d9f5e3;--coral:#fa6a56;--line:#cbdcd1}
+*{box-sizing:border-box}
+body{margin:0;background:var(--surface);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border-radius:12px;padding:.65rem .9rem;border:1px solid transparent;font-weight:650;background:transparent}
+button:disabled{opacity:.55;cursor:default}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #20946e;outline-offset:3px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:1rem max(4vw,1rem);background:#fffdf7;border-bottom:1px solid var(--line)}
+.top nav{display:flex;flex-wrap:wrap;gap:.2rem}
+.top nav button[aria-current]{background:var(--mint)}
+.brand{display:flex;gap:.5rem;align-items:center;font-size:1.5rem;padding:.25rem}
+.brand span{color:#bd452f}
+main{max-width:1240px;margin:auto;padding:2rem max(4vw,1rem) 4rem;min-height:74vh}
+h1,h2,h3,p{margin:0 0 .65rem}
+h1{font-size:clamp(2.2rem,5.5vw,4.65rem);line-height:1.01;letter-spacing:-.055em}
+h2{font-size:1.65rem;letter-spacing:-.03em}
+.eyebrow{text-transform:uppercase;font-size:.76rem;letter-spacing:.11em;font-weight:800}
+.hero{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:2rem;background:var(--mint);border-radius:28px;padding:clamp(1.4rem,5vw,4rem);margin-bottom:2rem;align-items:center}
+.intro{max-width:36rem;font-size:1.08rem;margin:1rem 0 1.3rem}
+.hero-art{min-height:15rem;display:flex;flex-direction:column;align-items:center;justify-content:center;border-radius:48% 52% 45% 55%;background:var(--ink);color:#fff;transform:rotate(-5deg);box-shadow:13px 13px 0 var(--coral)}
+.hero-art div{color:var(--coral);font-size:2.3rem}
+.hero-art strong{font-size:3.5rem}
+.search{display:flex;align-items:center;gap:.6rem;background:white;padding:0 .9rem;border-radius:14px;max-width:34rem;border:1px solid var(--line)}
+.search input{border:none}
+input,select,textarea{display:block;width:100%;background:#fff;border:1px solid var(--line);border-radius:10px;padding:.7rem}
+label{display:block;font-weight:650;margin-bottom:.55rem}
+textarea{min-height:7rem;resize:vertical}
+.section-head,.actions,.chips,.statuses{display:flex;align-items:center;flex-wrap:wrap;gap:.65rem}
+.section-head{justify-content:space-between;margin-bottom:1rem}
+.chips button[aria-pressed=true]{background:var(--ink);color:white}
+.chips button,.outline{background:#fffdf7;border-color:#749186}
+.primary{background:var(--ink);color:white}
+.filters{margin-bottom:1rem}
+.cards,.profile-grid{display:grid;gap:1rem}
+.cards{grid-template-columns:repeat(3,minmax(0,1fr));margin-bottom:.6rem}
+.profile-grid{grid-template-columns:minmax(16rem,1fr) minmax(0,2fr);align-items:start}
+.card,.dialog{border:1px solid var(--line);background:white;border-radius:21px;padding:1.25rem;min-width:0}
+.glyph{display:grid;place-items:center;border-radius:14px;background:var(--mint);width:52px;height:52px;font-size:1.6rem;margin-bottom:.8rem}
+.report-form{margin-bottom:1.25rem}
+.metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.4rem .8rem}
+.history{display:grid;gap:.7rem;margin-top:.9rem}
+.message{background:#eff9f2;border-radius:16px;padding:1rem;overflow-wrap:anywhere}
+.remark{white-space:pre-wrap}
+.statuses{font-size:.77rem;text-transform:capitalize;margin-top:.7rem}
+.statuses span{background:white;border-radius:7px;padding:.2rem .45rem}
+.classroom{grid-template-columns:minmax(0,2fr) minmax(0,1fr)}
+.stage{min-height:245px;display:grid;place-content:center;justify-items:center;background:var(--ink);color:white;border-radius:18px;margin-bottom:1rem}
+.stage span{font-size:3.1rem;color:var(--coral)}
+audio{max-width:100%}
+footer{border-top:1px solid var(--line);display:flex;flex-wrap:wrap;gap:1rem;justify-content:space-between;padding:1.4rem max(4vw,1rem)}
+.backdrop{position:fixed;inset:0;display:grid;place-items:center;background:#112f297d;padding:1rem}
+.dialog{width:min(100%,32rem)}
+.quiet{margin-top:.75rem}
+@media(max-width:760px){.top{flex-wrap:wrap}.top nav{order:3;width:100%}.top nav button{padding:.45rem .55rem}.hero,.profile-grid,.classroom{grid-template-columns:1fr}.hero-art{display:none}.cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:430px){.cards,.metrics{grid-template-columns:1fr}.section-head{align-items:flex-start}}
