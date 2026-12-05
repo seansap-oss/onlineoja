@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { useSchoolSession } from '../../session';
-import { followupPilotEnabled, supabaseRequest } from '../../supabase-request';
+import { followupPilotEnabled, replayPilotEnabled, supabaseRequest } from '../../supabase-request';
 
 const formatDate = new Intl.DateTimeFormat('en-IN', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Kolkata' });
 
@@ -73,6 +73,7 @@ export default function StaffLessonFollowup() {
     {!followupPilotEnabled ? <p>Attendance and review moderation are being set up.</p> :
       !token ? <Link href="/account">Sign in as staff</Link> : <>
         {status && <p role="status">{status}</p>}
+        {allowed && replayPilotEnabled && <Link className="outline action-link" href="/staff/replays">Manage lesson replays</Link>}
         {allowed && <div className="teacher-layout">
           <form className="card" onSubmit={importAttendance}>
             <h2>Verify attendance</h2>

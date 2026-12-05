@@ -1,7 +1,7 @@
 import { createHmac, randomUUID } from 'node:crypto';
 import { classIdPattern, providerSessionPattern } from '../server.js';
 
-function managementToken(accessKey, secret) {
+export function managementToken(accessKey, secret) {
   const now = Math.floor(Date.now() / 1000);
   const encode = value => Buffer.from(JSON.stringify(value)).toString('base64url');
   const payload = encode({ access_key: accessKey, type: 'management', version: 2, jti: randomUUID(), iat: now, nbf: now, exp: now + 300 });

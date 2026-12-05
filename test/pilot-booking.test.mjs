@@ -28,7 +28,7 @@ test('pilot scheduling, guardian reservation and reporting share scoped access',
   `);
   for (const file of ['20261206000000_school_progress.sql', '20261206010000_teacher_profiles.sql', '20261206020000_pilot_bookings.sql',
     '20261206030000_learning_requests.sql', '20261206040000_matched_class_operations.sql', '20261206050000_sandbox_checkout.sql',
-    '20261206060000_verified_lesson_followup.sql']) {
+    '20261206060000_verified_lesson_followup.sql', '20261206070000_consented_replays.sql']) {
     await db.exec(await readFile(new URL(`../supabase/migrations/${file}`, import.meta.url), 'utf8'));
   }
   for (const id of [teacher, staff, guardian, otherGuardian, child, otherChild]) {
@@ -184,4 +184,68 @@ test('pilot scheduling, guardian reservation and reporting share scoped access',
   assert.deepEqual((await db.query('select rating,comments from public.teacher_verified_reviews')).rows,
     [{ rating: 4, comments: 'Clear examples and patient guidance' }]);
   await assert.rejects(db.query('select public.lesson_pdf_download($1)', [completed]), { code: '42501' });
+
+  const consent = (id, decision) => db.query('select public.set_replay_consent($1,$2)', [id, decision]);
+  const target = async () => (await db.query('select public.replay_import_target($1) as target', [completed])).rows[0].target;
+  const playback = async () => (await db.query('select public.replay_playback($1) as replay', [completed])).rows[0].replay;
+  const asset = '6425320e94091a5af841456f';
+  const job = '642531cf94091a5af841456d';
+  await db.exec('reset role');
+  const { start, stop } = (await db.query(`
+    select starts_at + interval '1 minute' as start, ends_at as stop from public.pilot_sessions where id=$1
+  `, [completed])).rows[0];
+  const publish = actor => db.query('select public.publish_verified_replay($1,$2,$3,$4,$5,$6) as expiry',
+    [completed, asset, job, start.toISOString(), stop.toISOString(), actor]);
+  // Use a test clock fixture for decisions made before an already completed lesson.
+  const seedConsent = id => db.query(`
+    insert into onlineoja_private.replay_consents (session_id,user_id,accepted,decided_at)
+    select id,$2,true,starts_at - interval '1 minute' from public.pilot_sessions where id=$1
+  `, [completed, id]);
+
+  await setRole(null, 'anon');
+  await assert.rejects(playback(), { code: '42501' });
+  await setRole(otherGuardian);
+  await assert.rejects(consent(session, true), { code: '42501' });
+  await setRole(guardian);
+  await consent(session, true);
+  await consent(session, true);
+  await assert.rejects(consent(completed, true), { code: '22023' });
+  await assert.rejects(target(), { code: '42501' });
+  await assert.rejects(publish(staff), { code: '42501' });
+  const decisions = await db.query('select id,consent from public.list_replay_lessons() where id=$1', [session]);
+  assert.deepEqual(decisions.rows, [{ id: session, consent: true }]);
+  await setRole(staff);
+  assert.equal(await target(), null);
+  await db.exec('reset role');
+  await seedConsent(teacher);
+  await seedConsent(guardian);
+  await setRole(staff);
+  assert.equal(await target(), null);
+  await db.exec('reset role');
+  await seedConsent(otherGuardian);
+  await setRole(staff);
+  assert.deepEqual(new Set((await target()).allowed_users), new Set([teacher, guardian, otherGuardian]));
+  await assert.rejects(publish(staff), { code: '42501' });
+  await db.exec('reset role; set role service_role');
+  await assert.rejects(publish(teacher), { code: '42501' });
+  const published = (await publish(staff)).rows[0].expiry;
+  assert.ok(published > new Date());
+  assert.deepEqual((await publish(staff)).rows, [{ expiry: published }]);
+  await setRole(guardian);
+  const replay = await playback();
+  assert.equal(replay.asset_id, asset);
+  assert.match(replay.watermark, /^[A-F0-9]{12}$/);
+  await setRole(otherGuardian);
+  assert.notEqual((await playback()).watermark, replay.watermark);
+  await setRole(child);
+  assert.equal(await playback(), null);
+  await setRole(staff);
+  assert.equal(await playback(), null);
+  await setRole(guardian);
+  await assert.rejects(db.query('select public.withdraw_pilot_replay($1)', [completed]), { code: '42501' });
+  await consent(completed, false);
+  await setRole(teacher);
+  assert.equal(await playback(), null);
+  await setRole(staff);
+  assert.equal(await target(), null);
 });

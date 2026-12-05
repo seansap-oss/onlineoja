@@ -55,4 +55,12 @@ Apply `20261206060000_verified_lesson_followup.sql` after the earlier OnlineOja 
 
 After a completed class, staff enter its completed 100ms session ID at `/staff/lesson-followup`. The server fetches the provider session, checks the room and scheduled window, and imports booked learners whose attendee accounts overlapped the assigned teacher. Guardians can submit feedback from `/reviews` after verified attendance. Staff moderate the feedback before it appears on the approved teacher’s public profile. Demo profiles do not collect reviews.
 
-Teachers and staff publish private PDFs at `/materials`. Eligible booked accounts can download after class. The API stamps every page with an account-and-class reference and never gives browsers the private source file. Keep the pilot files to 3 MB and 30 pages. Video replay processing, provider retention checks, and live payment settlement are separate launch items.
+Teachers and staff publish private PDFs at `/materials`. Eligible booked accounts can download after class. The API stamps every page with an account-and-class reference and never gives browsers the private source file. Keep the pilot files to 3 MB and 30 pages.
+
+### Private replay pilot
+
+Apply `20261206070000_consented_replays.sql` after the lesson follow-up migration. Start in an authorised test environment with the earlier pilot flags, 100ms management credentials, and `NEXT_PUBLIC_REPLAY_PILOT=true`. Verify the exact provider recording and session roster with an invited teacher, staff reviewer, guardian, and booked attendee. Also test with a signed-in account outside that class. Keep the public flag disabled until the checks pass.
+
+The teacher and each booking guardian set permission at `/replays` before class. Staff can publish an existing 100ms composite MP4 at `/staff/replays` after class. The API checks the assigned room, recording time, and roster. The provider recording must have been started only after permission was confirmed. Automatic recording and permanently watermarked video exports are pending.
+
+Replays remain available for up to seven days, subject to provider retention. The player shows an account-specific watermark. Withdrawal blocks new links immediately. Links already issued can remain valid for up to five minutes, and video already buffered can remain viewable. Use controlled private recording storage in 100ms and verify that the asset remains available for the promised access period.
