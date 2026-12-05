@@ -153,7 +153,7 @@ export default function Home() {
         {view === 'Learner profile' && <>
           <div className="section-head"><div><p className="eyebrow">School learner · Sample profile</p><h1>Ningol’s progress</h1></div><button className="outline" onClick={() => setDemoDialog(true)}>Viewing as {role}</button></div>
           <div className="profile-grid">
-            <aside className="card"><h3>Class 7 Maths</h3><p>Oza Rina · Mon, Wed, Fri</p><p>One shared learner record with separate student, guardian, and assigned teacher views.</p><button className="outline" onClick={() => navigate('Classroom')}>Open classroom preview</button></aside>
+            <aside className="card"><h3>Class 7 Maths</h3><p>Oza Rina · Mon, Wed, Fri</p><p>One shared learner record with separate student, guardian, and assigned teacher views.</p><p><a href="/progress">Sign in to a private learner profile</a></p><button className="outline" onClick={() => navigate('Classroom')}>Open classroom preview</button></aside>
             <section className="card" aria-labelledby="report-heading">
               <h2 id="report-heading">Progress reports</h2>
               {role === 'Teacher' && <form onSubmit={publish} className="report-form">

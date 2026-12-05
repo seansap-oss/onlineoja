@@ -77,6 +77,25 @@ create policy "Guardians record their own receipt" on public.report_receipts for
 create policy "Own classroom membership" on public.classroom_memberships for select to authenticated
   using (user_id = (select auth.uid()));
 
+create function public.check_report_receipt_order() returns trigger
+  language plpgsql set search_path = '' as $$
+declare
+  prior_event text;
+begin
+  prior_event := case new.event when 'read' then 'delivered' when 'acknowledged' then 'read' end;
+  if prior_event is not null and not exists (
+    select 1 from public.report_receipts
+    where report_id = new.report_id and guardian_id = new.guardian_id and event = prior_event
+  ) then
+    raise exception 'The preceding receipt is required.';
+  end if;
+  return new;
+end;
+$$;
+revoke execute on function public.check_report_receipt_order() from public;
+create trigger enforce_receipt_order before insert on public.report_receipts
+  for each row execute function public.check_report_receipt_order();
+
 -- Revoke Supabase's broad default grants before granting just the required operations.
 revoke all on public.learners, public.learner_access, public.progress_reports, public.report_receipts, public.classroom_memberships from anon, authenticated;
 grant select on public.learners, public.learner_access, public.progress_reports, public.report_receipts, public.classroom_memberships to authenticated;
