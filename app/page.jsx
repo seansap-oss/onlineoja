@@ -160,6 +160,7 @@ export default function Home() {
                 <label className="search"><span aria-hidden="true">⌕</span><input placeholder="Try Class 7 Maths" value={query} onChange={event => setQuery(event.target.value)} aria-label="Search classes and teachers" /></label>
                 <button className="primary">Find a class</button>
               </form>
+              <Link className="request-link" href="/requests">Post a learning need →</Link>
             </div>
             <div className="market-photo" aria-hidden="true" />
           </section>

@@ -36,3 +36,7 @@ Apply `20261206020000_pilot_bookings.sql` after the audited school and teacher m
 The guardian reserves one free seat in `/pilot` and joins from the guardian account. The database creates the teacher and attendee memberships, grants the assigned teacher access to the booked learner for reports, and serializes reservations per class. Repeated identical reservations return the same result. Failed or duplicate reservations cannot grant another membership. Only authorised room participants can access PDFs during the room window. The guardian can acknowledge the progress report at `/progress`. Verify with separate accounts before inviting families.
 
 The pilot does not accept payment. Live provider access, publication policies, cancellation and rescheduling support, payment and settlement remain production work.
+
+## Learning-request pilot
+
+After applying the school and teacher migrations, apply `20261206030000_learning_requests.sql`. Enable `NEXT_PUBLIC_REQUEST_PILOT=true` after verifying invited accounts and the request permissions. A linked guardian can post at `/requests`. Approved teachers can see an anonymised request summary and submit one offer for the class type they teach. The guardian can accept one offer or close the request. Other offers are marked not selected. Accepting an offer records the match and does not reserve a timed lesson, collect payment, or grant classroom access.
