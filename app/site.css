@@ -324,6 +324,15 @@ footer{border-top:1px solid var(--line);display:flex;flex-wrap:wrap;gap:1rem;jus
   background: #e6f5e8;
   border-radius: 9px;
 }
+.consent-check {
+  display: flex;
+  gap: .65rem;
+  align-items: baseline;
+}
+.consent-check input {
+  width: auto;
+  flex: none;
+}
 @media (max-width: 840px) {
   .market-hero, .teacher-layout {
     grid-template-columns: 1fr;

@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { useSchoolSession } from '../session';
+import { teacherPilotEnabled } from '../supabase-request';
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
@@ -143,6 +144,7 @@ export default function Progress() {
     {error && <p role="alert">{error}</p>}
     {!url || !key ? <p>Private school accounts are awaiting setup. <a href="/">Try the learner profile preview.</a></p> :
       !identity ? <form className="card" onSubmit={signin}>
+        {teacherPilotEnabled && <p><Link href="/account">Sign in with your invited email</Link></p>}
         <label>Invited phone number<input type="tel" required disabled={sent} value={phone} onChange={event => setPhone(event.target.value)} /></label>
         {sent && <label>Verification code<input required autoComplete="one-time-code" inputMode="numeric" value={pin} onChange={event => setPin(event.target.value)} /></label>}
         <button className="primary" disabled={busy}>{sent ? 'Verify code' : 'Send code'}</button>

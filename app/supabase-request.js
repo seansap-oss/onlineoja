@@ -1,6 +1,7 @@
 export const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
 export const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
 export const teacherPilotEnabled = process.env.NEXT_PUBLIC_TEACHER_PILOT === 'true';
+export const lessonPilotEnabled = teacherPilotEnabled && process.env.NEXT_PUBLIC_LESSON_PILOT === 'true';
 
 export async function supabaseRequest(path, { method = 'GET', body, token, prefer, signal } = {}) {
   if (!supabaseUrl || !supabaseKey) throw new Error('OnlineOja’s account service is unavailable.');

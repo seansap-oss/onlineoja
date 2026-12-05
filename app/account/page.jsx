@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { useSchoolSession } from '../session';
-import { supabaseRequest, teacherPilotEnabled } from '../supabase-request';
+import { lessonPilotEnabled, supabaseRequest, teacherPilotEnabled } from '../supabase-request';
 
 export default function Account() {
   const { session, setSession } = useSchoolSession();
@@ -54,6 +54,7 @@ export default function Account() {
           <Link className="primary action-link" href="/?view=teach">Teacher profile</Link>
           <Link className="outline action-link" href="/progress">Learner reports</Link>
           <Link className="outline action-link" href="/staff/teacher-profiles">Staff review</Link>
+          {lessonPilotEnabled && <Link className="outline action-link" href="/pilot">Pilot classes</Link>}
           <button className="outline" onClick={() => { setSession(null); setStatus('Signed out on this device.'); }}>Sign out</button>
         </div>
       </> : teacherPilotEnabled ? <form onSubmit={signIn}>

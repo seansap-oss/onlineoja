@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { findTeacher, teachers } from '../examples';
 import { publishedTeachers } from '../directory';
+import { lessonPilotEnabled } from '../../supabase-request';
 
 async function loadTeacher(slug) {
   if (!/^t-[a-f0-9]{32}$/.test(slug)) return findTeacher(slug);
@@ -46,7 +47,10 @@ export default async function TeacherProfile({ params }) {
             {teacher.individual !== null && <div><dt>1-to-1 lesson</dt><dd>₹{teacher.individual} / class</dd></div>}
           </dl>
           <p>{teacher.cadence}</p>
-          {teacher.published ? <p className="small-note">Online booking is not open yet.</p> : <>
+          {teacher.published ? (
+            lessonPilotEnabled ? <Link className="primary action-link" href={`/pilot?teacher=${teacher.slug}`}>Find a free pilot class</Link> :
+              <p className="small-note">Online booking is not open yet.</p>
+          ) : <>
             <p className="small-note">The portrait and profile were made for this preview. This teacher is unavailable for booking.</p>
             <Link className="primary action-link" href="/?view=teach">Use this as a profile example</Link>
           </>}

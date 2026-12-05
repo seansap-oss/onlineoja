@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useSchoolSession } from '../session';
+import { teacherPilotEnabled } from '../supabase-request';
 
 const base = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const apiKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
@@ -39,6 +40,17 @@ export default function LiveClassroom() {
     finally { setBusy(false); }
   }
 
+  async function loadClasses(accessToken) {
+    const query = new URLSearchParams({
+      select: 'session_id,opens_at,closes_at', closes_at: `gt.${new Date().toISOString()}`, order: 'opens_at.asc'
+    });
+    const list = await api(`/rest/v1/classroom_memberships?${query}`, {}, accessToken);
+    const requested = new URLSearchParams(window.location.search).get('session');
+    setSessions(list);
+    setSelected(list.find(item => item.session_id === requested)?.session_id || list[0]?.session_id || '');
+    setLoadedSessions(true);
+  }
+
   async function signin(event) {
     event.preventDefault();
     await run(async () => {
@@ -48,8 +60,8 @@ export default function LiveClassroom() {
         return;
       }
       const authenticated = await api('/auth/v1/verify', { method: 'POST', body: JSON.stringify({ phone, token: code, type: 'sms' }) });
-      const list = await api('/rest/v1/classroom_memberships?select=session_id,opens_at,closes_at&order=opens_at.asc', {}, authenticated.access_token);
-      setSession(authenticated); setSessions(list); setSelected(list[0]?.session_id || ''); setLoadedSessions(true);
+      await loadClasses(authenticated.access_token);
+      setSession(authenticated);
     });
   }
 
@@ -79,16 +91,14 @@ export default function LiveClassroom() {
       connection ? <Room room={connection} token={token} sessionId={selected}
         leave={() => run(async () => { await connection.actions.leave(); setConnection(null); })} onError={setError} /> :
       token ? <form className="card" onSubmit={join}>
-        {!loadedSessions && <button type="button" className="outline" disabled={busy} onClick={() => run(async () => {
-          const list = await api('/rest/v1/classroom_memberships?select=session_id,opens_at,closes_at&order=opens_at.asc', {}, token);
-          setSessions(list); setSelected(list[0]?.session_id || ''); setLoadedSessions(true);
-        })}>Load my classes</button>}
+        {!loadedSessions && <button type="button" className="outline" disabled={busy} onClick={() => run(() => loadClasses(token))}>Load my classes</button>}
         <label>Display name<input required value={name} maxLength={60} onChange={event => setName(event.target.value)} /></label>
         <label>Class session<select value={selected} onChange={event => setSelected(event.target.value)}>
           {!sessions.length && <option value="">No sessions assigned</option>}
           {sessions.map(session => <option key={session.session_id} value={session.session_id}>{new Date(session.opens_at).toLocaleString('en-IN')}</option>)}
         </select></label><button className="primary" disabled={!selected || busy}>Join class</button>
       </form> : <form className="card" onSubmit={signin}>
+        {teacherPilotEnabled && <p><Link href="/account">Sign in with your invited email</Link></p>}
         <label>Invited phone number<input required type="tel" placeholder="+919876543210" disabled={sent} value={phone} onChange={event => setPhone(event.target.value)} /></label>
         {sent && <label>Verification code<input required inputMode="numeric" autoComplete="one-time-code" value={code} onChange={event => setCode(event.target.value)} /></label>}
         <button className="primary" disabled={busy}>{sent ? 'Verify code' : 'Send code'}</button>

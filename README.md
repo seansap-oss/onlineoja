@@ -24,3 +24,11 @@ The same Supabase pilot also enables `/progress`. Link each invited account to a
 Apply `20261206010000_teacher_profiles.sql` on the same OnlineOja database. Allow `https://onlineoja.vercel.app/account` as an Auth redirect and configure email delivery. Invite an approved test teacher and a separate staff reviewer. Add the reviewer's Auth user ID to `public.teacher_profile_reviewers` through the Supabase dashboard. Deploy with `NEXT_PUBLIC_TEACHER_PILOT=true` only after the migration and sign-in checks pass. Never use the fictional preview identities as verified accounts.
 
 An invited teacher can sign in at `/account`, save a private draft, and submit a snapshot. An authorised reviewer at `/staff/teacher-profiles` can request changes or publish the submitted snapshot. Draft edits and pending revisions do not change the previous approved listing.
+
+## Free lesson pilot
+
+Apply `20261206020000_pilot_bookings.sql` after the audited school and teacher migrations on the same project. Invite a teacher, guardian, and separate staff reviewer via Supabase. After the guardian has confirmed the invitation, obtain their consent and use `/staff/pilot` to link a learner display name. Approve the teacher, create a verified 100ms room using the classroom template, and schedule a class by supplying that room ID in the staff form. Enable `NEXT_PUBLIC_LESSON_PILOT=true` after the teacher pilot, room configuration, and environment checks. Keep each flag off in environments without its prerequisites.
+
+The guardian reserves one free seat in `/pilot` and joins from the guardian account. The database creates the teacher and attendee memberships, grants the assigned teacher access to the booked learner for reports, and serializes reservations per class. Repeated identical reservations return the same result. Failed or duplicate reservations cannot grant another membership. Only authorised room participants can access PDFs during the room window. The guardian can acknowledge the progress report at `/progress`. Verify with separate accounts before inviting families.
+
+The pilot does not accept payment. Live provider access, publication policies, cancellation and rescheduling support, payment and settlement remain production work.
