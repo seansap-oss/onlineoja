@@ -18,3 +18,9 @@ npm run build
 4. Exercise `/live` with teacher and learner accounts in separate browser profiles. Confirm mic permission, hand-raise order as observed by the teacher, speaker promotion and demotion, restricted PDF sharing, and reconnection before inviting students.
 
 The same Supabase pilot also enables `/progress`. Link each invited account to a learner record as student, guardian, or assigned teacher. Verify separate logins, report publishing, private audio playback, and receipt order. The default public profile remains a browser-only demo. Outbound report notifications, administration, attendance-backed reviews, watermarked downloads, payments, and recording/archive processing are separate implementation work. See [PRODUCT.md](PRODUCT.md) for the full product brief.
+
+## Teacher profile pilot
+
+Apply `20261206010000_teacher_profiles.sql` on the same OnlineOja database. Allow `https://onlineoja.vercel.app/account` as an Auth redirect and configure email delivery. Invite an approved test teacher and a separate staff reviewer. Add the reviewer's Auth user ID to `public.teacher_profile_reviewers` through the Supabase dashboard. Deploy with `NEXT_PUBLIC_TEACHER_PILOT=true` only after the migration and sign-in checks pass. Never use the fictional preview identities as verified accounts.
+
+An invited teacher can sign in at `/account`, save a private draft, and submit a snapshot. An authorised reviewer at `/staff/teacher-profiles` can request changes or publish the submitted snapshot. Draft edits and pending revisions do not change the previous approved listing.

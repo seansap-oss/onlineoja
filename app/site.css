@@ -304,6 +304,26 @@ footer{border-top:1px solid var(--line);display:flex;flex-wrap:wrap;gap:1rem;jus
 .draft-feedback {
   margin-top: .6rem;
 }
+.account-screen {
+  max-width: 760px;
+}
+.account-screen h1 {
+  font-size: clamp(2rem, 5vw, 3.4rem);
+}
+.teacher-placeholder {
+  display: grid;
+  aspect-ratio: 1.75;
+  place-items: center;
+  background: #d9eee1;
+  color: var(--ink);
+  font-size: clamp(2.4rem, 5vw, 4rem);
+  font-weight: 800;
+}
+.review-state {
+  padding: .5rem .75rem;
+  background: #e6f5e8;
+  border-radius: 9px;
+}
 @media (max-width: 840px) {
   .market-hero, .teacher-layout {
     grid-template-columns: 1fr;

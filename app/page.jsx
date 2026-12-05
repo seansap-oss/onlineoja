@@ -4,6 +4,8 @@ import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { teachers } from './teachers/examples';
 import ProfileBuilder from './teachers/profile-builder';
+import { publishedTeachers } from './teachers/directory';
+import { teacherPilotEnabled } from './supabase-request';
 const metrics = ['Punctuality', 'Homework', 'Class participation', 'Understanding', 'Progress'];
 const grades = ['Not assessed', 'Needs support', 'Developing', 'On track', 'Strong'];
 const views = ['Explore', 'Learner profile', 'Classroom', 'Teach with us'];
@@ -18,6 +20,8 @@ export default function Home() {
   const [category, setCategory] = useState('All');
   const [format, setFormat] = useState('Group');
   const [language, setLanguage] = useState('All languages');
+  const [published, setPublished] = useState([]);
+  const [directoryFailed, setDirectoryFailed] = useState(false);
   const [reports, setReports] = useState([]);
   const [assessment, setAssessment] = useState(initialReport);
   const [remark, setRemark] = useState('');
@@ -42,6 +46,15 @@ export default function Home() {
     window.addEventListener('storage', sync);
     return () => window.removeEventListener('storage', sync);
   }, []);
+
+  useEffect(() => {
+    if (view !== 'Explore' || !teacherPilotEnabled) return;
+    const controller = new AbortController();
+    publishedTeachers({ signal: controller.signal }).then(rows => {
+      if (!controller.signal.aborted) { setPublished(rows); setDirectoryFailed(false); }
+    }).catch(() => { if (!controller.signal.aborted) setDirectoryFailed(true); });
+    return () => controller.abort();
+  }, [view]);
 
   function save(next) {
     try {
@@ -121,9 +134,13 @@ export default function Home() {
     save(reports.map(report => ({ ...report, receipts: { delivered: now, ...report.receipts } })));
   }
 
-  const matches = teachers.filter(teacher =>
+  const catalogue = published.length ? published : teachers;
+  const subjectFilters = [...new Set(catalogue.map(teacher => teacher.subject))];
+  const languageFilters = [...new Set(catalogue.flatMap(teacher => teacher.languages))].sort();
+  const matches = catalogue.filter(teacher =>
     (category === 'All' || teacher.subject === category) &&
     (language === 'All languages' || teacher.languages.includes(language)) &&
+    (format === 'Group' || teacher.individual !== null) &&
     `${teacher.title} ${teacher.name} ${teacher.subject} ${teacher.languages.join(' ')}`.toLowerCase().includes(query.trim().toLowerCase())
   );
 
@@ -147,24 +164,28 @@ export default function Home() {
             <div className="market-photo" aria-hidden="true" />
           </section>
           <section className="market-browse" aria-labelledby="browse-heading">
-            <div className="section-head"><div><h2 id="browse-heading" tabIndex={-1}>Explore classes</h2><p className="small-note">Fictional teachers and example prices for the preview.</p></div>
+            <div className="section-head"><div><h2 id="browse-heading" tabIndex={-1}>Explore classes</h2>
+              {!published.length && <p className="small-note">Fictional teachers and example prices for the preview.</p>}
+              {directoryFailed && <p className="small-note" role="status">The live teacher directory is temporarily unavailable.</p>}
+            </div>
               <div className="format-switch" aria-label="Lesson format">{['Group', '1-to-1'].map(value => <button key={value} aria-pressed={format === value} onClick={() => setFormat(value)}>{value}</button>)}</div>
             </div>
             <div className="browse-filters">
-              <div className="chips" aria-label="Subject filters">{['All', 'School', 'Arts', 'Technology'].map(value => <button key={value} aria-pressed={category === value} onClick={() => setCategory(value)}>{value === 'All' ? 'All subjects' : value}</button>)}</div>
-              <label className="language-filter"><span>Language</span><select value={language} onChange={event => setLanguage(event.target.value)}>{['All languages', 'Manipuri', 'English', 'Hindi'].map(value => <option key={value}>{value}</option>)}</select></label>
+              <div className="chips" aria-label="Subject filters">{['All', ...subjectFilters].map(value => <button key={value} aria-pressed={category === value} onClick={() => setCategory(value)}>{value === 'All' ? 'All subjects' : value}</button>)}</div>
+              <label className="language-filter"><span>Language</span><select value={language} onChange={event => setLanguage(event.target.value)}>{['All languages', ...languageFilters].map(value => <option key={value}>{value}</option>)}</select></label>
             </div>
             <div className="cards teacher-cards">{matches.map(teacher => <article key={teacher.slug} className="teacher-card">
-              <div className={`teacher-portrait portrait-${teacher.position}`} role="img" aria-label={`AI-generated sample portrait for ${teacher.name}`} />
+              {teacher.published ? <div className="teacher-placeholder" aria-hidden="true">{Array.from(teacher.name)[0]}</div> :
+                <div className={`teacher-portrait portrait-${teacher.position}`} role="img" aria-label={`AI-generated sample portrait for ${teacher.name}`} />}
               <div className="teacher-card-copy">
-                <div className="teacher-card-meta"><span className="sample-label">Sample profile</span><span>{teacher.level}</span></div>
+                <div className="teacher-card-meta">{!teacher.published && <span className="sample-label">Sample profile</span>}<span>{teacher.level}</span></div>
                 <h3>{teacher.title}</h3><p className="tutor-name">{teacher.name} · {teacher.languages.join(', ')}</p>
                 <p>{teacher.summary}</p>
                 <div className="card-foot"><span><strong>₹{format === 'Group' ? teacher.group : teacher.individual}</strong> / class</span>
                   <Link className="outline action-link" href={`/teachers/${teacher.slug}`} aria-label={`View profile for ${teacher.name}`}>View profile</Link></div>
               </div>
             </article>)}</div>
-            {!matches.length && <div className="card"><p>No sample classes match these filters.</p><button className="outline" onClick={() => { setQuery(''); setCategory('All'); setLanguage('All languages'); }}>Clear filters</button></div>}
+            {!matches.length && <div className="card"><p>No classes match these filters.</p><button className="outline" onClick={() => { setQuery(''); setCategory('All'); setLanguage('All languages'); }}>Clear filters</button></div>}
           </section>
         </>}
         {view === 'Learner profile' && <>
