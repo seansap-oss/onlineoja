@@ -1,6 +1,8 @@
 'use client';
 
 import { useState } from 'react';
+import Link from 'next/link';
+import { useSchoolSession } from '../session';
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
@@ -22,7 +24,7 @@ export default function Progress() {
   const [phone, setPhone] = useState('');
   const [pin, setPin] = useState('');
   const [sent, setSent] = useState(false);
-  const [identity, setIdentity] = useState(null);
+  const { session: identity, setSession } = useSchoolSession();
   const [links, setLinks] = useState([]);
   const [active, setActive] = useState(null);
   const [reports, setReports] = useState([]);
@@ -33,6 +35,7 @@ export default function Progress() {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [capture, setCapture] = useState(null);
+  const [loadedLinks, setLoadedLinks] = useState(false);
 
   async function run(action) {
     setBusy(true); setError('');
@@ -72,7 +75,7 @@ export default function Progress() {
       } else {
         const user = await request('/auth/v1/verify', { method: 'POST', body: { phone, token: pin, type: 'sms' } });
         const records = await request('/rest/v1/learner_access?select=learner_id,role,learners(display_name)', { token: user.access_token });
-        setIdentity(user); setLinks(records);
+        setSession(user); setLinks(records); setLoadedLinks(true);
       }
     });
   }
@@ -131,7 +134,12 @@ export default function Progress() {
     });
   }
 
-  return <main><a href="/">← OnlineOja</a><p className="eyebrow">School learner profiles</p><h1>Progress reports</h1>
+  return <main><Link href="/">← OnlineOja</Link> · <Link href="/live">Live classroom</Link>
+    {identity && <button className="outline" disabled={busy || !!capture} onClick={() => {
+      setSession(null); setPhone(''); setPin(''); setSent(false); setLinks([]); setLoadedLinks(false);
+      setActive(null); setReports([]); setPlayback({}); setVoice(null); setNote(''); setAssessment({});
+    }}>Sign out</button>}
+    <p className="eyebrow">School learner profiles</p><h1>Progress reports</h1>
     {error && <p role="alert">{error}</p>}
     {!url || !key ? <p>Private school accounts are awaiting setup. <a href="/">Try the learner profile preview.</a></p> :
       !identity ? <form className="card" onSubmit={signin}>
@@ -143,7 +151,11 @@ export default function Progress() {
           setActive(null); setReports([]); setNote(''); setVoice(null); setAssessment({}); setPlayback({});
           await refresh(link); setActive(link);
         })}>{link.learners.display_name} · {link.role}</button>)}</div>
-        {!links.length && <p>No learner profile has been linked to your account.</p>}
+        {!loadedLinks && <button className="outline" disabled={busy} onClick={() => run(async () => {
+          const records = await request('/rest/v1/learner_access?select=learner_id,role,learners(display_name)', { token });
+          setLinks(records); setLoadedLinks(true);
+        })}>Load my learners</button>}
+        {loadedLinks && !links.length && <p>No learner profile has been linked to your account.</p>}
         {active && <section className="card history"><h2>{active.learners.display_name}</h2>
           {teacher && <form onSubmit={send}>
             <div className="metrics">{measures.map(measure => <label key={measure}>{measure}<select value={assessment[measure] || ''} onChange={event => {

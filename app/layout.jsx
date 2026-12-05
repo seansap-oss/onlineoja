@@ -1,4 +1,5 @@
 import './site.css';
+import { SessionProvider } from './session';
 
 export const metadata = {
   title: 'OnlineOja | Live classes and tutors in Manipur',
@@ -6,5 +7,5 @@ export const metadata = {
 };
 
 export default function Layout({ children }) {
-  return <html lang="en"><body>{children}</body></html>;
+  return <html lang="en"><body><SessionProvider>{children}</SessionProvider></body></html>;
 }

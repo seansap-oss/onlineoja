@@ -1,6 +1,8 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import Link from 'next/link';
+import { useSchoolSession } from '../session';
 
 const base = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const apiKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
@@ -20,13 +22,15 @@ export default function LiveClassroom() {
   const [phone, setPhone] = useState('');
   const [code, setCode] = useState('');
   const [sent, setSent] = useState(false);
-  const [token, setToken] = useState('');
+  const { session, setSession } = useSchoolSession();
+  const token = session?.access_token;
   const [sessions, setSessions] = useState([]);
   const [selected, setSelected] = useState('');
   const [name, setName] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [connection, setConnection] = useState(null);
+  const [loadedSessions, setLoadedSessions] = useState(false);
 
   async function run(operation) {
     setBusy(true); setError('');
@@ -45,7 +49,7 @@ export default function LiveClassroom() {
       }
       const authenticated = await api('/auth/v1/verify', { method: 'POST', body: JSON.stringify({ phone, token: code, type: 'sms' }) });
       const list = await api('/rest/v1/classroom_memberships?select=session_id,opens_at,closes_at&order=opens_at.asc', {}, authenticated.access_token);
-      setToken(authenticated.access_token); setSessions(list); setSelected(list[0]?.session_id || '');
+      setSession(authenticated); setSessions(list); setSelected(list[0]?.session_id || ''); setLoadedSessions(true);
     });
   }
 
@@ -67,12 +71,18 @@ export default function LiveClassroom() {
     });
   }
 
-  return <main><a href="/">← OnlineOja</a><p className="eyebrow">100ms classroom</p><h1>Live classroom</h1>
+  return <main>{!connection && <><Link href="/">← OnlineOja</Link> · <Link href="/progress">Progress reports</Link>
+    {token && <button className="outline" onClick={() => { setSession(null); setPhone(''); setCode(''); setSent(false); setSessions([]); setSelected(''); setLoadedSessions(false); }}>Sign out</button>}</>}
+    <p className="eyebrow">100ms classroom</p><h1>Live classroom</h1>
     {error && <p role="alert">{error}</p>}
     {!base || !apiKey ? <p>Live classrooms are awaiting OnlineOja’s service setup. <a href="/">Try the classroom preview.</a></p> :
       connection ? <Room room={connection} token={token} sessionId={selected}
         leave={() => run(async () => { await connection.actions.leave(); setConnection(null); })} onError={setError} /> :
       token ? <form className="card" onSubmit={join}>
+        {!loadedSessions && <button type="button" className="outline" disabled={busy} onClick={() => run(async () => {
+          const list = await api('/rest/v1/classroom_memberships?select=session_id,opens_at,closes_at&order=opens_at.asc', {}, token);
+          setSessions(list); setSelected(list[0]?.session_id || ''); setLoadedSessions(true);
+        })}>Load my classes</button>}
         <label>Display name<input required value={name} maxLength={60} onChange={event => setName(event.target.value)} /></label>
         <label>Class session<select value={selected} onChange={event => setSelected(event.target.value)}>
           {!sessions.length && <option value="">No sessions assigned</option>}
