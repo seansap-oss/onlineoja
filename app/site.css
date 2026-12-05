@@ -17,9 +17,6 @@ h2{font-size:1.65rem;letter-spacing:-.03em}
 .eyebrow{text-transform:uppercase;font-size:.76rem;letter-spacing:.11em;font-weight:800}
 .hero{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:2rem;background:var(--mint);border-radius:28px;padding:clamp(1.4rem,5vw,4rem);margin-bottom:2rem;align-items:center}
 .intro{max-width:36rem;font-size:1.08rem;margin:1rem 0 1.3rem}
-.hero-art{min-height:15rem;display:flex;flex-direction:column;align-items:center;justify-content:center;border-radius:48% 52% 45% 55%;background:var(--ink);color:#fff;transform:rotate(-5deg);box-shadow:13px 13px 0 var(--coral)}
-.hero-art div{color:var(--coral);font-size:2.3rem}
-.hero-art strong{font-size:3.5rem}
 .search{display:flex;align-items:center;gap:.6rem;background:white;padding:0 .9rem;border-radius:14px;max-width:34rem;border:1px solid var(--line)}
 .search input{border:none}
 input,select,textarea{display:block;width:100%;background:#fff;border:1px solid var(--line);border-radius:10px;padding:.7rem}
@@ -35,7 +32,6 @@ textarea{min-height:7rem;resize:vertical}
 .cards{grid-template-columns:repeat(3,minmax(0,1fr));margin-bottom:.6rem}
 .profile-grid{grid-template-columns:minmax(16rem,1fr) minmax(0,2fr);align-items:start}
 .card,.dialog{border:1px solid var(--line);background:white;border-radius:21px;padding:1.25rem;min-width:0}
-.glyph{display:grid;place-items:center;border-radius:14px;background:var(--mint);width:52px;height:52px;font-size:1.6rem;margin-bottom:.8rem}
 .report-form{margin-bottom:1.25rem}
 .metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.4rem .8rem}
 .history{display:grid;gap:.7rem;margin-top:.9rem}
@@ -51,5 +47,282 @@ footer{border-top:1px solid var(--line);display:flex;flex-wrap:wrap;gap:1rem;jus
 .backdrop{position:fixed;inset:0;display:grid;place-items:center;background:#112f297d;padding:1rem}
 .dialog{width:min(100%,32rem)}
 .quiet{margin-top:.75rem}
-@media(max-width:760px){.top{flex-wrap:wrap}.top nav{order:3;width:100%}.top nav button{padding:.45rem .55rem}.hero,.profile-grid,.classroom{grid-template-columns:1fr}.hero-art{display:none}.cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:760px){.top{flex-wrap:wrap}.top nav{order:3;width:100%}.top nav button{padding:.45rem .55rem}.hero,.profile-grid,.classroom{grid-template-columns:1fr}.cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:430px){.cards,.metrics{grid-template-columns:1fr}.section-head{align-items:flex-start}}
+
+.top {
+  min-height: 72px;
+}
+.top nav button {
+  border-radius: 999px;
+}
+.brand {
+  color: var(--ink);
+  font-weight: 820;
+  letter-spacing: -.055em;
+  text-decoration: none;
+}
+.brand .brand-mark {
+  display: grid;
+  width: 2rem;
+  height: 2rem;
+  place-items: center;
+  background: var(--coral);
+  color: var(--ink);
+  border-radius: 10px 10px 10px 2px;
+  font: 800 1.05rem/1 system-ui, sans-serif;
+  letter-spacing: 0;
+}
+.market-main {
+  max-width: 1480px;
+}
+.market-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1.18fr) minmax(0, 1fr);
+  overflow: hidden;
+  border: 1px solid #c7e3d3;
+  border-radius: 30px;
+  background: #e6f5e8;
+  margin-bottom: 2.35rem;
+}
+.market-hero-copy {
+  padding: clamp(1.6rem, 4vw, 4.2rem);
+  align-self: center;
+}
+.market-hero h1 {
+  font-size: clamp(2.25rem, 4.4vw, 4.35rem);
+  letter-spacing: -.058em;
+  max-width: 16ch;
+}
+.market-kicker {
+  display: inline-block;
+  margin-bottom: 1rem;
+  padding: .32rem .8rem;
+  border-radius: 999px;
+  background: #ffd9c8;
+  color: #563526;
+  font-size: .75rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: .1em;
+}
+.market-photo {
+  min-height: 25rem;
+  background: #c2dccc url('/images/onlineoja-hero.jpg') 66% 47% / cover no-repeat;
+  border-radius: 55% 0 0 0 / 11% 0 0 0;
+}
+.market-search {
+  display: flex;
+  gap: .55rem;
+  flex-wrap: wrap;
+  align-items: stretch;
+}
+.market-search .search {
+  flex: 1 1 12rem;
+  margin: 0;
+}
+.market-search .search input {
+  min-width: 0;
+  padding-left: .1rem;
+}
+.market-search .search input:focus-visible {
+  outline-offset: 1px;
+}
+.market-browse h2 {
+  font-size: clamp(1.8rem, 3.35vw, 2.55rem);
+  margin-bottom: .1rem;
+}
+.small-note {
+  color: #46645b;
+  font-size: .88rem;
+}
+.browse-filters, .teacher-card-meta, .card-foot {
+  display: flex;
+  justify-content: space-between;
+  gap: .65rem;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.browse-filters {
+  margin-bottom: 1.2rem;
+}
+.format-switch {
+  display: flex;
+  gap: .2rem;
+  padding: .22rem;
+  border-radius: 999px;
+  background: #e4eee7;
+}
+.format-switch button {
+  border-radius: 999px;
+  padding: .45rem 1.05rem;
+}
+.format-switch button[aria-pressed=true] {
+  background: var(--ink);
+  color: white;
+}
+.browse-filters .chips button {
+  border-radius: 999px;
+  padding: .42rem .85rem;
+}
+.language-filter {
+  display: flex;
+  align-items: center;
+  gap: .6rem;
+  margin: 0;
+  font-size: .9rem;
+}
+.language-filter select {
+  min-width: 9rem;
+}
+.teacher-cards {
+  gap: clamp(.8rem, 2vw, 1.5rem);
+}
+.teacher-card {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: #fffefa;
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  box-shadow: 0 5px 18px #112f290a;
+}
+.teacher-portrait {
+  aspect-ratio: 1.75;
+  background-color: #d1e4d7;
+  background-image: url('/images/onlineoja-teachers.jpg');
+  background-repeat: no-repeat;
+  background-size: 300% auto;
+}
+.portrait-left { background-position: 0% 35%; }
+.portrait-center { background-position: 50% 35%; }
+.portrait-right { background-position: 100% 35%; }
+.teacher-card-copy, .profile-copy {
+  padding: 1.25rem;
+}
+.teacher-card-copy {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+}
+.teacher-card-meta {
+  color: #456359;
+  font-size: .76rem;
+  margin-bottom: .7rem;
+}
+.sample-label, .tags span {
+  display: inline-block;
+  padding: .27rem .55rem;
+  border-radius: 999px;
+  background: #e3f3e7;
+  color: #234e42;
+  font-size: .76rem;
+  font-weight: 750;
+}
+.teacher-card h3 {
+  margin-bottom: .15rem;
+  font-size: 1.35rem;
+  letter-spacing: -.03em;
+}
+.tutor-name {
+  color: #46645b;
+  font-size: .88rem;
+  font-weight: 650;
+}
+.card-foot {
+  margin-top: auto;
+  padding-top: .85rem;
+  border-top: 1px solid #e3ebe4;
+}
+.action-link {
+  display: inline-block;
+  padding: .58rem .8rem;
+  border: 1px solid #749186;
+  border-radius: 12px;
+  font-weight: 700;
+  text-decoration: none;
+}
+.action-link.outline {
+  color: var(--ink);
+}
+.action-link.primary {
+  border-color: var(--ink);
+}
+.back-link {
+  display: inline-block;
+  margin-bottom: 1rem;
+  color: var(--ink);
+}
+.teacher-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr);
+  gap: 1.25rem;
+  align-items: start;
+}
+.teacher-profile {
+  overflow: hidden;
+  padding: 0;
+}
+.teacher-profile .teacher-portrait {
+  aspect-ratio: 2.35;
+}
+.teacher-profile h1 {
+  margin: .65rem 0 .35rem;
+  font-size: clamp(2.3rem, 5vw, 3.9rem);
+}
+.profile-title {
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .4rem;
+  margin-bottom: 1.3rem;
+}
+.teacher-profile h2 {
+  margin-top: 1rem;
+}
+.lesson-prices div, .teaching-examples a {
+  display: flex;
+  justify-content: space-between;
+  gap: .6rem;
+  padding: .65rem 0;
+  border-top: 1px solid var(--line);
+}
+.lesson-prices dd {
+  margin: 0;
+  font-weight: 750;
+}
+.teaching-examples a {
+  color: var(--ink);
+  text-decoration: none;
+}
+.teaching-examples a:hover, .action-link:hover {
+  text-decoration: underline;
+}
+.draft-feedback {
+  margin-top: .6rem;
+}
+@media (max-width: 840px) {
+  .market-hero, .teacher-layout {
+    grid-template-columns: 1fr;
+  }
+  .market-photo {
+    min-height: 0;
+    aspect-ratio: 2.15;
+    border-radius: 0;
+    background-position: 63% 43%;
+  }
+}
+@media (max-width: 500px) {
+  .teacher-cards {
+    grid-template-columns: 1fr;
+  }
+  .market-hero h1 {
+    font-size: clamp(2rem, 9vw, 3rem);
+  }
+  .market-search .primary {
+    width: 100%;
+  }
+}

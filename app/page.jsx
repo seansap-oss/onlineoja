@@ -1,12 +1,9 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-
-const courses = [
-  { title: 'Class 7 Maths', tutor: 'Oza Rina', subject: 'School', price: 200, icon: '÷', detail: 'Fractions, algebra, and problem solving in small groups.' },
-  { title: 'Manipuri Dance', tutor: 'Oza Meena', subject: 'Arts', price: 350, icon: '♪', detail: 'Learn foundational movements and practise with a teacher.' },
-  { title: 'Python for Beginners', tutor: 'Oza Suresh', subject: 'Technology', price: 600, icon: '{ }', detail: 'Write and run your first programs with live guidance.' }
-];
+import Link from 'next/link';
+import { teachers } from './teachers/examples';
+import ProfileBuilder from './teachers/profile-builder';
 const metrics = ['Punctuality', 'Homework', 'Class participation', 'Understanding', 'Progress'];
 const grades = ['Not assessed', 'Needs support', 'Developing', 'On track', 'Strong'];
 const views = ['Explore', 'Learner profile', 'Classroom', 'Teach with us'];
@@ -20,7 +17,7 @@ export default function Home() {
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState('All');
   const [format, setFormat] = useState('Group');
-  const [selected, setSelected] = useState(null);
+  const [language, setLanguage] = useState('All languages');
   const [reports, setReports] = useState([]);
   const [assessment, setAssessment] = useState(initialReport);
   const [remark, setRemark] = useState('');
@@ -33,6 +30,7 @@ export default function Home() {
   const thread = useRef(null);
 
   useEffect(() => {
+    if (new URLSearchParams(window.location.search).get('view') === 'teach') setView('Teach with us');
     try { setReports(JSON.parse(localStorage.getItem('onlineoja-demo-reports') || '[]')); }
     catch { setReports([]); }
     setReady(true);
@@ -56,7 +54,13 @@ export default function Home() {
     }
   }
 
-  function navigate(next) { setView(next); setNotice(''); setSelected(null); }
+  function navigate(next) {
+    stopRecording();
+    setView(next);
+    setNotice('');
+    if (window.location.search) window.history.replaceState(null, '', window.location.pathname);
+    window.scrollTo({ top: 0 });
+  }
 
   async function startRecording() {
     if (recording) return;
@@ -117,37 +121,50 @@ export default function Home() {
     save(reports.map(report => ({ ...report, receipts: { delivered: now, ...report.receipts } })));
   }
 
-  const matches = courses.filter(course =>
-    (category === 'All' || course.subject === category) &&
-    `${course.title} ${course.tutor} ${course.subject}`.toLowerCase().includes(query.trim().toLowerCase())
+  const matches = teachers.filter(teacher =>
+    (category === 'All' || teacher.subject === category) &&
+    (language === 'All languages' || teacher.languages.includes(language)) &&
+    `${teacher.title} ${teacher.name} ${teacher.subject} ${teacher.languages.join(' ')}`.toLowerCase().includes(query.trim().toLowerCase())
   );
 
   return (
     <>
       <header className="top">
-        <button className="brand" onClick={() => navigate('Explore')}><span aria-hidden="true">✦</span> OnlineOja</button>
+        <button className="brand" onClick={() => navigate('Explore')}><span className="brand-mark" aria-hidden="true">O</span> OnlineOja</button>
         <nav aria-label="Main navigation">{views.map(value => <button key={value} aria-current={view === value ? 'page' : undefined} onClick={() => navigate(value)}>{value}</button>)}</nav>
         <button className="outline" onClick={() => setDemoDialog(true)}>Demo access</button>
       </header>
-      <main>
+      <main className={view === 'Explore' || view === 'Teach with us' ? 'market-main' : undefined}>
         {view === 'Explore' && <>
-          <section className="hero">
-            <div><p className="eyebrow">Manipur first</p><h1>Find the right teacher.<br />Grow with every class.</h1>
-              <p className="intro">Explore live tutoring, small group classes, and feedback from families who attended. Browsing and learner accounts are free.</p>
-              <label className="search"><span aria-hidden="true">⌕</span><input placeholder="Try Class 7 Maths" value={query} onChange={event => setQuery(event.target.value)} aria-label="Search classes and teachers" /></label>
+          <section className="market-hero">
+            <div className="market-hero-copy"><p className="market-kicker">Manipur first</p><h1>Find the right teacher.<br />Grow with every class.</h1>
+              <p className="intro">Explore live 1-to-1 lessons and small group classes in the language you learn best.</p>
+              <form className="market-search" onSubmit={event => { event.preventDefault(); document.getElementById('browse-heading')?.focus(); }}>
+                <label className="search"><span aria-hidden="true">⌕</span><input placeholder="Try Class 7 Maths" value={query} onChange={event => setQuery(event.target.value)} aria-label="Search classes and teachers" /></label>
+                <button className="primary">Find a class</button>
+              </form>
             </div>
-            <div className="hero-art" aria-hidden="true"><div>✦</div><span>Learn together</span><strong>आ + ꯑ</strong></div>
+            <div className="market-photo" aria-hidden="true" />
           </section>
-          <section aria-labelledby="browse-heading">
-            <div className="section-head"><h2 id="browse-heading">Explore classes</h2><div className="chips">{['Group', '1-to-1'].map(value => <button key={value} aria-pressed={format === value} onClick={() => setFormat(value)}>{value}</button>)}</div></div>
-            <div className="chips filters">{['All', 'School', 'Arts', 'Technology'].map(value => <button key={value} aria-pressed={category === value} onClick={() => setCategory(value)}>{value}</button>)}</div>
-            <div className="cards">{matches.map(course => <article key={course.title} className="card">
-              <span className="glyph" aria-hidden="true">{course.icon}</span><p className="eyebrow">{course.subject}</p>
-              <h3>{course.title}</h3><p>{course.tutor} · {format}</p>
-              <button className="outline" onClick={() => setSelected(course)}>View class · ₹{format === 'Group' ? course.price : course.price * 2}</button>
+          <section className="market-browse" aria-labelledby="browse-heading">
+            <div className="section-head"><div><h2 id="browse-heading" tabIndex={-1}>Explore classes</h2><p className="small-note">Fictional teachers and example prices for the preview.</p></div>
+              <div className="format-switch" aria-label="Lesson format">{['Group', '1-to-1'].map(value => <button key={value} aria-pressed={format === value} onClick={() => setFormat(value)}>{value}</button>)}</div>
+            </div>
+            <div className="browse-filters">
+              <div className="chips" aria-label="Subject filters">{['All', 'School', 'Arts', 'Technology'].map(value => <button key={value} aria-pressed={category === value} onClick={() => setCategory(value)}>{value === 'All' ? 'All subjects' : value}</button>)}</div>
+              <label className="language-filter"><span>Language</span><select value={language} onChange={event => setLanguage(event.target.value)}>{['All languages', 'Manipuri', 'English', 'Hindi'].map(value => <option key={value}>{value}</option>)}</select></label>
+            </div>
+            <div className="cards teacher-cards">{matches.map(teacher => <article key={teacher.slug} className="teacher-card">
+              <div className={`teacher-portrait portrait-${teacher.position}`} role="img" aria-label={`AI-generated sample portrait for ${teacher.name}`} />
+              <div className="teacher-card-copy">
+                <div className="teacher-card-meta"><span className="sample-label">Sample profile</span><span>{teacher.level}</span></div>
+                <h3>{teacher.title}</h3><p className="tutor-name">{teacher.name} · {teacher.languages.join(', ')}</p>
+                <p>{teacher.summary}</p>
+                <div className="card-foot"><span><strong>₹{format === 'Group' ? teacher.group : teacher.individual}</strong> / class</span>
+                  <Link className="outline action-link" href={`/teachers/${teacher.slug}`} aria-label={`View profile for ${teacher.name}`}>View profile</Link></div>
+              </div>
             </article>)}</div>
-            {!matches.length && <p>No classes match these filters.</p>}
-            <small>Sample listings for this preview.</small>
+            {!matches.length && <div className="card"><p>No sample classes match these filters.</p><button className="outline" onClick={() => { setQuery(''); setCategory('All'); setLanguage('All languages'); }}>Clear filters</button></div>}
           </section>
         </>}
         {view === 'Learner profile' && <>
@@ -190,10 +207,9 @@ export default function Home() {
           </div>
         </>}
         {view === 'Classroom' && <Classroom role={role} />}
-        {view === 'Teach with us' && <section className="hero"><div><p className="eyebrow">Teach with OnlineOja</p><h1>Teach from your phone.</h1><p className="intro">Set your own lesson price, teach groups of up to 10, and keep parents involved with progress reports.</p><p>Students pay for lessons. OnlineOja takes its agreed commission from the teacher’s lesson proceeds.</p><button className="primary" onClick={() => { setRole('Teacher'); navigate('Learner profile'); }}>Try the teacher dashboard</button></div></section>}
+        {view === 'Teach with us' && <ProfileBuilder showTeacherDemo={() => { setRole('Teacher'); navigate('Learner profile'); }} />}
       </main>
       <footer><strong>OnlineOja</strong><span>Manipur first · Interactive preview</span></footer>
-      {selected && <div className="backdrop"><section className="dialog" role="dialog" aria-modal="true" aria-label={selected.title}><h2>{selected.title}</h2><p>{selected.detail}</p><p>{selected.tutor} · {format} · ₹{format === 'Group' ? selected.price : selected.price * 2} per lesson</p><p>Bookings and live payments will be available after provider setup.</p><button className="primary" onClick={() => setSelected(null)}>Close</button></section></div>}
       {demoDialog && <div className="backdrop"><section className="dialog" role="dialog" aria-modal="true" aria-label="Choose demo access"><h2>Choose a demo view</h2><p>These roles share sample data in this browser. Use fictional information only.</p><div className="actions">{demoRoles.map(value => <button key={value} className={role === value ? 'primary' : 'outline'} onClick={() => { stopRecording(); setRole(value); setDemoDialog(false); navigate('Learner profile'); }}>{value}</button>)}</div><button className="quiet" onClick={() => setDemoDialog(false)}>Close</button></section></div>}
     </>
   );
