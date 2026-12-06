@@ -28,7 +28,9 @@ grant select (id, offer_id, learner_id, amount_paise, status, provider_order_id,
   on public.test_checkout_orders to authenticated;
 create policy "Guardians and assigned staff read test orders" on public.test_checkout_orders
   for select to authenticated using (
-    guardian_id = (select auth.uid()) or exists (select 1 from public.teacher_profile_reviewers)
+    guardian_id = (select auth.uid()) or exists (
+      select 1 from public.teacher_profile_reviewers reviewer where reviewer.user_id = (select auth.uid())
+    )
   );
 
 create function onlineoja_private.test_checkout_summary(order_row public.test_checkout_orders)

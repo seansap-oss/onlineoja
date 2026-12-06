@@ -134,6 +134,10 @@ test('pilot scheduling, guardian reservation and reporting share scoped access',
   await setRole(otherGuardian);
   await assert.rejects(db.query('select public.prepare_test_checkout($1,$2)', [offer, otherLearner]), { code: '22023' });
   assert.deepEqual((await db.query('select id from public.test_checkout_orders')).rows, []);
+  await setRole(teacher);
+  assert.deepEqual((await db.query('select id from public.test_checkout_orders')).rows, []);
+  await setRole(staff);
+  assert.deepEqual((await db.query('select id from public.test_checkout_orders')).rows, [{ id: order.id }]);
   await db.exec('reset role; set role service_role');
   const claim = () => db.query('select public.claim_test_order_creation($1) as created', [order.id]);
   assert.equal((await claim()).rows[0].created, true);
