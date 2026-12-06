@@ -73,6 +73,12 @@ On `/live` the assigned teacher can create a guardian invitation for a scheduled
 
 For background device alerts configure matching VAPID keys in `NEXT_PUBLIC_CLASSROOM_PUSH_KEY` and `CLASSROOM_PUSH_PRIVATE_KEY` with a contact URI in `CLASSROOM_PUSH_SUBJECT`. Test opt-in, notification delivery to enrolled accounts only, notification tap into the correct class, and removal on sign-out. Test on the actual target phones, including an iPhone Home Screen installation. Device settings govern sound. The installable web app uses the existing sign-in flow, which may request a fresh sign-in when reopened.
 
+### Teacher-scheduled free lessons
+
+Apply `20261206205923_teacher_led_pilot_schedule.sql` to the same OnlineOja Supabase project. In the authorised pilot preview, enable `NEXT_PUBLIC_TEACHER_SCHEDULING` with `NEXT_PUBLIC_TEACHER_PILOT`, `NEXT_PUBLIC_LESSON_PILOT`, and `NEXT_PUBLIC_ASSISTED_CLASSROOM` after the matching checks. Configure `SUPABASE_SERVICE_ROLE_KEY`, `HMS_ACCESS_KEY`, `HMS_APP_SECRET`, and `HMS_PILOT_TEMPLATE_ID` in provider settings. Verify the 100ms template runs in India and has the `teacher`, `listener`, and `speaker` roles. Check that automatic browser recording is off.
+
+Use an invited teacher and separate reviewer to approve a profile. From **Teaching tools**, the teacher chooses an IST time and learner seat count. OnlineOja creates the room and publishes the free class. If provisioning is interrupted, retry with the exact same time and seat count. Open **My classroom** to invite the guardian. The guardian accepts, books and joins when the teacher starts. After the lesson, verify PDF access and report acknowledgement. For a live watermark and attendance check, enable the separate follow-up pilot once its prerequisites are met.
+
 ### Website editor
 
 Use `/staff/site-content` or hold the footer copyright symbol for five seconds. The project owner must invite the authorised staff email through Supabase, allow the exact HTTPS `/staff/site-content` Auth redirect, and assign the verified Auth user ID in `onlineoja_private.site_content_editors`. There is no shared admin credential. Roles for site editing and teacher review are separate.

@@ -29,7 +29,8 @@ test('pilot scheduling, guardian reservation and reporting share scoped access',
   for (const file of ['20261206000000_school_progress.sql', '20261206010000_teacher_profiles.sql', '20261206020000_pilot_bookings.sql',
     '20261206030000_learning_requests.sql', '20261206040000_matched_class_operations.sql', '20261206050000_sandbox_checkout.sql',
     '20261206060000_verified_lesson_followup.sql', '20261206070000_consented_replays.sql',
-    '20261206080000_assisted_classroom.sql', '20261206181739_marketplace_content_editor.sql']) {
+    '20261206080000_assisted_classroom.sql', '20261206181739_marketplace_content_editor.sql',
+    '20261206205923_teacher_led_pilot_schedule.sql']) {
     await db.exec(await readFile(new URL(`../supabase/migrations/${file}`, import.meta.url), 'utf8'));
   }
   for (const id of [teacher, staff, guardian, otherGuardian, child, otherChild]) {
@@ -329,4 +330,33 @@ test('pilot scheduling, guardian reservation and reporting share scoped access',
   await assert.rejects(publishSite(), { code: '40001' });
   await setRole(null,'anon');
   assert.equal((await db.query('select content from public.site_public_content')).rows[0].content.heroTitle, 'Find your teacher.');
+
+  const selfStart = new Date(Date.now() + 6 * 3600000).toISOString();
+  const prepareRoom = async (actor, time = selfStart, seats = 1) =>
+    (await db.query('select public.prepare_teacher_room($1,$2,$3) as result', [actor, time, seats])).rows[0].result;
+  await setRole(teacher);
+  await assert.rejects(prepareRoom(teacher), { code: '42501' });
+  await db.exec('reset role; set role service_role');
+  assert.equal((await prepareRoom(guardian)).status, 'forbidden');
+  assert.equal((await prepareRoom(teacher, selfStart, 11)).status, 'invalid');
+  const reservation = await prepareRoom(teacher);
+  assert.equal(reservation.status, 'prepare');
+  assert.deepEqual(await prepareRoom(teacher), reservation);
+  assert.equal((await prepareRoom(teacher, selfStart, 2)).status, 'different_capacity');
+  assert.equal((await prepareRoom(teacher, new Date(Date.parse(selfStart) + 30 * 60000).toISOString())).status, 'overlap');
+  const finishRoom = async (actor, room) => (await db.query('select public.finish_teacher_room($1,$2,$3) as id',
+    [actor, reservation.request_id, room])).rows[0].id;
+  const assignedRoom = '642531cf94091a5af841456e';
+  await assert.rejects(finishRoom(guardian, assignedRoom), { code: '42501' });
+  assert.equal((await prepareRoom(teacher)).status, 'prepare');
+  const selfClass = await finishRoom(teacher, assignedRoom);
+  assert.equal(await finishRoom(teacher, assignedRoom), selfClass);
+  await assert.rejects(finishRoom(teacher, asset), { code: '23505' });
+  assert.deepEqual(await prepareRoom(teacher), { status: 'scheduled', class_id: selfClass });
+  await setRole(teacher);
+  assert.ok((await lobby()).some(row => row.session_id === selfClass && row.room_role === 'teacher'));
+  await invite(selfClass, otherGuardian + '@example.test', 'Second');
+  await setRole(otherGuardian);
+  assert.equal((await accept(selfClass, otherLearner)).rows[0].class, selfClass);
+  assert.ok((await lobby()).some(row => row.session_id === selfClass && row.room_role === 'listener'));
 });
