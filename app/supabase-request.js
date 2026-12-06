@@ -6,6 +6,7 @@ export const requestPilotEnabled = teacherPilotEnabled && process.env.NEXT_PUBLI
 export const testCheckoutEnabled = requestPilotEnabled && process.env.NEXT_PUBLIC_TEST_CHECKOUT_ENABLED === 'true';
 export const followupPilotEnabled = lessonPilotEnabled && process.env.NEXT_PUBLIC_FOLLOWUP_PILOT === 'true';
 export const replayPilotEnabled = followupPilotEnabled && process.env.NEXT_PUBLIC_REPLAY_PILOT === 'true';
+export const assistedClassroomEnabled = lessonPilotEnabled && process.env.NEXT_PUBLIC_ASSISTED_CLASSROOM === 'true';
 
 export async function supabaseRequest(path, { method = 'GET', body, token, prefer, signal } = {}) {
   if (!supabaseUrl || !supabaseKey) throw new Error('OnlineOja’s account service is unavailable.');

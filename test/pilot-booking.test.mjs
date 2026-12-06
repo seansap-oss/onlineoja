@@ -28,7 +28,8 @@ test('pilot scheduling, guardian reservation and reporting share scoped access',
   `);
   for (const file of ['20261206000000_school_progress.sql', '20261206010000_teacher_profiles.sql', '20261206020000_pilot_bookings.sql',
     '20261206030000_learning_requests.sql', '20261206040000_matched_class_operations.sql', '20261206050000_sandbox_checkout.sql',
-    '20261206060000_verified_lesson_followup.sql', '20261206070000_consented_replays.sql']) {
+    '20261206060000_verified_lesson_followup.sql', '20261206070000_consented_replays.sql',
+    '20261206080000_assisted_classroom.sql']) {
     await db.exec(await readFile(new URL(`../supabase/migrations/${file}`, import.meta.url), 'utf8'));
   }
   for (const id of [teacher, staff, guardian, otherGuardian, child, otherChild]) {
@@ -248,4 +249,56 @@ test('pilot scheduling, guardian reservation and reporting share scoped access',
   assert.equal(await playback(), null);
   await setRole(staff);
   assert.equal(await target(), null);
+
+  const newClass = (await db.query("select public.schedule_pilot_class($1,$2,1,'room-assisted-class') as id",
+    [slug, new Date(Date.now() + 4 * 3600000).toISOString()])).rows[0].id;
+  const invite = (id, email, name) => db.query('select public.invite_classroom_learner($1,$2,$3) as send', [id,email,name]);
+  const accept = (id, existing = null) => db.query('select public.accept_classroom_invite($1,$2) as class', [id,existing]);
+  const startClass = () => db.query('select public.start_classroom_lesson($1)', [session]);
+  const lobby = async () => (await db.query('select * from public.classroom_lobby()')).rows;
+  await assert.rejects(invite(newClass, otherGuardian + '@example.test', 'Second'), { code: '42501' });
+  await setRole(teacher);
+  assert.equal((await invite(newClass, otherGuardian.toUpperCase() + '@EXAMPLE.TEST', 'Second')).rows[0].send, true);
+  assert.equal((await invite(newClass, otherGuardian + '@example.test', 'Second')).rows[0].send, false);
+  await invite(session, otherGuardian + '@example.test', 'Second');
+  await setRole(guardian);
+  assert.equal((await db.query('select public.classroom_guardian_invite($1) as name', [newClass])).rows[0].name, null);
+  await assert.rejects(accept(newClass), { code: '42501' });
+  assert.equal((await lobby()).find(row => row.session_id === session).started_at, null);
+  await assert.rejects(startClass(), { code: '42501' });
+  await setRole(otherGuardian);
+  assert.equal((await db.query('select public.classroom_guardian_invite($1) as name', [newClass])).rows[0].name, 'Second');
+  await assert.rejects(accept(session), /class is full/);
+  await assert.rejects(accept(newClass, learner), { code: '42501' });
+  assert.equal((await accept(newClass, otherLearner)).rows[0].class, newClass);
+  assert.equal((await accept(newClass, otherLearner)).rows[0].class, newClass);
+  assert.equal((await lobby()).some(row => row.session_id === session), false);
+
+  await setRole(teacher);
+  await startClass();
+  const firstStart = (await lobby()).find(row => row.session_id === session).started_at;
+  assert.ok(firstStart);
+  await startClass();
+  assert.deepEqual((await lobby()).find(row => row.session_id === session).started_at, firstStart);
+  const liveFile = session + '/c0000000-0000-4000-8000-000000000005.pdf';
+  const present = (path, page) => db.query('select public.share_classroom_page($1,$2,$3)', [session,path,page]);
+  await db.query("insert into storage.objects values ('classroom-pdf',$1)", [liveFile]);
+  await assert.rejects(present(lessonPdf, 2), { code: '22023' });
+  await present(liveFile, 8);
+  await setRole(guardian);
+  const lesson = (await lobby()).find(row => row.session_id === session);
+  assert.equal(lesson.pdf_path, liveFile);
+  assert.equal(lesson.pdf_page, 8);
+  await assert.rejects(present(liveFile, 2), { code: '42501' });
+  const register = (account, endpoint) => db.query('select public.set_classroom_push_device($1,$2,$3)', [account, endpoint, '{"a":"b"}']);
+  const claimPush = account => db.query('select endpoint from public.claim_classroom_push($1,$2)', [session, account]);
+  await assert.rejects(register(guardian, 'guardian-device'), { code: '42501' });
+  await assert.rejects(claimPush(teacher), { code: '42501' });
+  await db.exec('reset role; set role service_role');
+  await register(guardian, 'guardian-device');
+  await register(otherGuardian, 'other-device');
+  await assert.rejects(register(otherGuardian, 'guardian-device'), { code: '42501' });
+  assert.deepEqual((await claimPush(guardian)).rows, []);
+  assert.deepEqual((await claimPush(teacher)).rows, [{ endpoint: 'guardian-device' }]);
+  assert.deepEqual((await claimPush(teacher)).rows, []);
 });

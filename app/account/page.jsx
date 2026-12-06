@@ -10,12 +10,15 @@ export default function Account() {
   const [email, setEmail] = useState('');
   const [status, setStatus] = useState('');
   const [busy, setBusy] = useState(false);
+  const [returnClass, setReturnClass] = useState('');
 
   useEffect(() => {
+    const target = new URLSearchParams(window.location.search).get('class');
+    if (/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(target || '')) setReturnClass(target);
     const fragment = new URLSearchParams(window.location.hash.slice(1));
     const accessToken = fragment.get('access_token');
     if (!accessToken && !fragment.has('error')) return;
-    window.history.replaceState(null, '', window.location.pathname);
+    window.history.replaceState(null, '', window.location.pathname + window.location.search);
     if (!accessToken || !teacherPilotEnabled) {
       setStatus('This sign-in link is unavailable. Request another link from OnlineOja.');
       return;
@@ -34,8 +37,9 @@ export default function Account() {
     setBusy(true);
     setStatus('');
     try {
-      const redirect = new URL('/account', window.location.origin).href;
-      await supabaseRequest(`/auth/v1/otp?redirect_to=${encodeURIComponent(redirect)}`, {
+      const redirect = new URL('/account', window.location.origin);
+      if (returnClass) redirect.searchParams.set('class', returnClass);
+      await supabaseRequest(`/auth/v1/otp?redirect_to=${encodeURIComponent(redirect.href)}`, {
         method: 'POST', body: { email: email.trim(), create_user: false }
       });
       setStatus('If this email has an invitation, check your inbox for a sign-in link.');
@@ -51,6 +55,8 @@ export default function Account() {
       {session ? <>
         <p>Signed in as {session.user.email || session.user.phone || 'your OnlineOja account'}.</p>
         <div className="actions">
+          {returnClass && <Link className="primary action-link" href={`/live?session=${returnClass}`}>Continue to class</Link>}
+          {lessonPilotEnabled && !returnClass && <Link className="primary action-link" href="/live">My classroom</Link>}
           <Link className="primary action-link" href="/?view=teach">Teacher profile</Link>
           <Link className="outline action-link" href="/progress">Learner reports</Link>
           <Link className="outline action-link" href="/staff/teacher-profiles">Staff review</Link>

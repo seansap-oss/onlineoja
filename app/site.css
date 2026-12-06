@@ -380,3 +380,7 @@ audio{max-width:100%}
   font-size: .8rem;
   pointer-events: none;
 }
+.assisted-card { margin-top: 1rem; }
+.shared-pages { padding-bottom: 1rem; margin-bottom: 1rem; border-bottom: 1px solid #dbe8df; }
+.class-pdf-frame { width: 100%; height: min(55vh, 38rem); margin-top: .65rem; border: 1px solid #dbe8df; border-radius: .5rem; }
+@media (max-width: 760px) { .pdf-preview-toggle, .class-pdf-frame { display: none; } }

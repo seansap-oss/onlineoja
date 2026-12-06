@@ -1,6 +1,6 @@
 {
   "name": "onlineoja",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "private": true,
   "scripts": {
     "predev": "node scripts/write-build-info.mjs",
@@ -15,7 +15,8 @@
     "next": "16.4.6",
     "pdf-lib": "1.17.1",
     "react": "19.2.7",
-    "react-dom": "19.2.7"
+    "react-dom": "19.2.7",
+    "web-push": "4.0.0"
   },
   "devDependencies": {
     "@electric-sql/pglite": "0.6.1"

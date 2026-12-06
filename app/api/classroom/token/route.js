@@ -33,6 +33,21 @@ export async function POST(request) {
     if (!membership || now < Date.parse(membership.opens_at) || now >= Date.parse(membership.closes_at)) {
       return response({ error: 'This classroom is unavailable for your account right now.' }, 403);
     }
+    if (process.env.NEXT_PUBLIC_ASSISTED_CLASSROOM === 'true'
+      && process.env.NEXT_PUBLIC_TEACHER_PILOT === 'true' && process.env.NEXT_PUBLIC_LESSON_PILOT === 'true') {
+      if (new URL(url).origin !== 'https://bfttlkapphmachpdrodg.supabase.co') {
+        return response({ error: 'Live classroom setup is pending.' }, 503);
+      }
+      const lobby = await fetch(new URL('/rest/v1/rpc/classroom_lobby', url), {
+        method: 'POST', headers: { ...headers, 'Content-Type': 'application/json' }, body: '{}', cache: 'no-store',
+        signal: AbortSignal.timeout(8000)
+      });
+      if (!lobby.ok) return response({ error: 'The classroom could not be opened.' }, 502);
+      const row = (await lobby.json()).find(item => item.session_id === body.sessionId && item.room_role === membership.room_role);
+      if (!row || (membership.room_role !== 'teacher' && !row.started_at)) {
+        return response({ error: 'Your teacher has not opened this classroom yet.' }, 403);
+      }
+    }
     const iat = Math.floor(now / 1000);
     const exp = Math.min(iat + 300, Math.floor(Date.parse(membership.closes_at) / 1000));
     const encode = value => Buffer.from(JSON.stringify(value)).toString('base64url');
