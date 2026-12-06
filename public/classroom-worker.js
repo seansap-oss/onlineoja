@@ -1,3 +1,14 @@
+const offlineCache = 'onlineoja-offline-v1';
+
+self.addEventListener('install', event => {
+  event.waitUntil(caches.open(offlineCache).then(cache => cache.add('/offline.html')));
+});
+
+self.addEventListener('fetch', event => {
+  if (event.request.mode !== 'navigate') return;
+  event.respondWith(fetch(event.request).catch(() => caches.match('/offline.html', { cacheName: offlineCache })));
+});
+
 self.addEventListener('push', event => {
   let path;
   try { path = event.data.json().url; } catch { return; }

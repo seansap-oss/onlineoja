@@ -29,7 +29,7 @@ test('pilot scheduling, guardian reservation and reporting share scoped access',
   for (const file of ['20261206000000_school_progress.sql', '20261206010000_teacher_profiles.sql', '20261206020000_pilot_bookings.sql',
     '20261206030000_learning_requests.sql', '20261206040000_matched_class_operations.sql', '20261206050000_sandbox_checkout.sql',
     '20261206060000_verified_lesson_followup.sql', '20261206070000_consented_replays.sql',
-    '20261206080000_assisted_classroom.sql']) {
+    '20261206080000_assisted_classroom.sql', '20261206181739_marketplace_content_editor.sql']) {
     await db.exec(await readFile(new URL(`../supabase/migrations/${file}`, import.meta.url), 'utf8'));
   }
   for (const id of [teacher, staff, guardian, otherGuardian, child, otherChild]) {
@@ -305,4 +305,28 @@ test('pilot scheduling, guardian reservation and reporting share scoped access',
   assert.deepEqual((await claimPush(guardian)).rows, []);
   assert.deepEqual((await claimPush(teacher)).rows, [{ endpoint: 'guardian-device' }]);
   assert.deepEqual((await claimPush(teacher)).rows, []);
+
+  await db.exec('reset role');
+  await db.query('insert into onlineoja_private.site_content_editors(user_id) values ($1)', [staff]);
+  const publishSite = () => db.query("select public.publish_site_content(1,'{\"heroTitle\":\"Find your teacher.\"}'::jsonb) as revision");
+  await setRole(null,'anon');
+  assert.equal((await db.query('select version from public.site_public_content')).rows[0].version, 1);
+  await assert.rejects(db.query('select * from public.teacher_plan_catalog'), { code: '42501' });
+  await assert.rejects(publishSite(), { code: '42501' });
+  await setRole(guardian);
+  assert.deepEqual((await db.query('select title from public.teacher_plan_catalog')).rows, []);
+  await assert.rejects(publishSite(), { code: '42501' });
+  const object = id => id + '/d0000000-0000-4000-8000-000000000001.jpg';
+  const uploadSite = id => db.query("insert into storage.objects values ('site-media',$1)", [object(id)]);
+  await assert.rejects(uploadSite(guardian), { code: '42501' });
+  await setRole(teacher);
+  assert.equal((await db.query("select monthly_rupees from public.teacher_plan_catalog where code='solo-plus'")).rows[0].monthly_rupees, 1300);
+  assert.equal((await db.query("update public.teacher_plan_catalog set monthly_rupees=1 where code='solo-plus'")).affectedRows, 0);
+  await setRole(staff);
+  await assert.rejects(uploadSite(teacher), { code: '42501' });
+  await uploadSite(staff);
+  assert.equal((await publishSite()).rows[0].revision, 2);
+  await assert.rejects(publishSite(), { code: '40001' });
+  await setRole(null,'anon');
+  assert.equal((await db.query('select content from public.site_public_content')).rows[0].content.heroTitle, 'Find your teacher.');
 });

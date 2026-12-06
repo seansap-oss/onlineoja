@@ -21,7 +21,7 @@ const profileFields = value => Object.fromEntries(Object.entries(empty).map(([ke
   [key, typeof value?.[key] === 'string' ? value[key] : fallback]
 ));
 
-export default function ProfileBuilder({ showTeacherDemo }) {
+export default function ProfileBuilder() {
   const { session } = useSchoolSession();
   const accountEnabled = teacherPilotEnabled && !!session;
   const [draft, setDraft] = useState(empty);
@@ -131,7 +131,7 @@ export default function ProfileBuilder({ showTeacherDemo }) {
         {draft.individual && <p><strong>1-to-1 · ₹{draft.individual} / class</strong></p>}
         {draft.bio && <><h3>About me</h3><p className="remark">{draft.bio}</p></>}
         {draft.lesson && <><h3>First lesson</h3><p className="remark">{draft.lesson}</p></>}
-        <button className="outline" onClick={showTeacherDemo}>Try the teacher report demo</button>
+        <Link className="outline action-link" href="/guide#teach">See the teacher setup guide</Link>
       </aside>
     </section>
   </>;

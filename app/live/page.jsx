@@ -146,7 +146,7 @@ export default function LiveClassroom() {
     });
   }
 
-  return <main className="market-main">{!connection && <><Link href="/">← OnlineOja</Link> · <Link href="/progress">Progress reports</Link>
+  return <main className="market-main">{!connection && <><Link href="/">← Explore teachers</Link>{token && <> · <Link href="/progress">Progress reports</Link></>}
     {token && <button className="outline" onClick={() => { setSession(null); setPhone(''); setCode(''); setSent(false); setSessions([]); setSelected(''); setLoadedSessions(false); }}>Sign out</button>}</>}
     <p className="eyebrow">OnlineOja classroom</p><h1>{assistedClassroomEnabled && chosen?.title ? chosen.title : 'Live classroom'}</h1>
     {assistedClassroomEnabled && !connection && <details className="assisted-card">

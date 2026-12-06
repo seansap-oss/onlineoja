@@ -58,6 +58,7 @@ export default function Account() {
           {returnClass && <Link className="primary action-link" href={`/live?session=${returnClass}`}>Continue to class</Link>}
           {lessonPilotEnabled && !returnClass && <Link className="primary action-link" href="/live">My classroom</Link>}
           <Link className="primary action-link" href="/?view=teach">Teacher profile</Link>
+          <Link className="outline action-link" href="/teaching-tools">Teaching tools</Link>
           <Link className="outline action-link" href="/progress">Learner reports</Link>
           <Link className="outline action-link" href="/staff/teacher-profiles">Staff review</Link>
           {lessonPilotEnabled && <Link className="outline action-link" href="/pilot">Pilot classes</Link>}
